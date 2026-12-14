@@ -10,7 +10,7 @@ Enable hosting in the repository’s **Settings → Pages**, with **Build and de
 
 ## Owner dashboard and support
 
-The private [owner dashboard](https://willdxv-hth.github.io/hth/#dashboard) shows anonymous active sessions, device categories, game regions and progress once connected to your Supabase project. Owner sign-in and a database administrator allowlist protect the statistics; players do not need accounts. Until a backend is configured, the game sends no activity and the dashboard shows its connection instructions.
+The private [owner dashboard](https://willdxv-hth.github.io/hth/#dashboard) is connected to the site's Supabase project for anonymous active sessions, device categories, game regions and progress. Owner sign-in and a database administrator allowlist protect the statistics; players do not need accounts. The downloadable standalone game keeps activity reporting disabled.
 
 Follow [live dashboard setup](docs/live-dashboard.md) to create a free-tier backend, apply the database migration, add the owner account, and configure the public GitHub Actions variables. The same guide covers email support and custom domains. Copy [.env.example](.env.example) to `.env.local` for local configuration. Never put a Supabase secret or service-role key in a frontend build.
 

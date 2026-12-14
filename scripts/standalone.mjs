@@ -15,7 +15,7 @@ const { outputFiles } = await build({
   define: {
     'process.env.NODE_ENV': '"production"',
     // The downloadable game stays offline; an optional support address still works.
-    'import.meta.env': JSON.stringify({ VITE_SUPPORT_EMAIL: env.VITE_SUPPORT_EMAIL ?? '' }),
+    'import.meta.env': JSON.stringify({ VITE_OFFLINE_BUILD: 'true', VITE_SUPPORT_EMAIL: env.VITE_SUPPORT_EMAIL ?? '' }),
   },
   loader: { '.woff': 'dataurl', '.woff2': 'dataurl' },
 })

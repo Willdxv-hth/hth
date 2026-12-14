@@ -1,6 +1,6 @@
 # Private live statistics
 
-The game remains a static GitHub Pages site. An optional Supabase project receives anonymous activity reports and authenticates the dashboard owner. Without backend configuration, the game works normally, sends no statistics, and the dashboard shows that live data is not connected.
+The game remains a static GitHub Pages site. Supabase receives anonymous activity reports and authenticates the dashboard owner. The published project's public URL and publishable key are configured in `src/analytics/site-config.ts`; GitHub Actions variables can override them for a different project. Only public browser credentials belong in that file. Owner passwords and privileged keys must never be committed. The standalone download disables statistics and remains usable offline.
 
 The dashboard is at `https://willdxv-hth.github.io/hth/#dashboard`. Its URL is public; reading its data requires a signed-in, explicitly allowlisted administrator. Hiding a link or knowing the URL does not grant access.
 
@@ -34,7 +34,7 @@ Counts, device categories, and gameplay figures are self-reported and can be scr
 
 ## Configure GitHub Pages
 
-In the repository, open **Settings → Secrets and variables → Actions → Variables**. Add:
+The published site already has its public project configuration in `src/analytics/site-config.ts`. To use another project through build-time overrides, open **Settings → Secrets and variables → Actions → Variables** and add both Supabase variables:
 
 | Variable | Value |
 | --- | --- |
