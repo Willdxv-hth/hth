@@ -2,6 +2,12 @@
 
 **The Great Delivery Adventure**
 
+## Play online
+
+GitHub Pages address: [Santa’s 25 Days of Christmas](https://willdxv-hth.github.io/hth/).
+
+Enable hosting in the repository’s **Settings → Pages**, with **Build and deployment → Source** set to **GitHub Actions**. The site then builds, tests, and deploys automatically when changes land on `main`. The **Deploy GitHub Pages** workflow can also be run manually from the repository’s Actions tab.
+
 ## Play locally
 
 With Node.js 22 and npm installed, run:
