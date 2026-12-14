@@ -1,5 +1,8 @@
 import { build } from 'esbuild'
 import { readFile, writeFile } from 'node:fs/promises'
+import { loadEnv } from 'vite'
+
+const env = loadEnv('production', process.cwd(), 'VITE_')
 
 const { outputFiles } = await build({
   entryPoints: ['src/main.tsx'],
@@ -9,7 +12,11 @@ const { outputFiles } = await build({
   minify: true,
   format: 'iife',
   target: 'es2022',
-  define: { 'process.env.NODE_ENV': '"production"' },
+  define: {
+    'process.env.NODE_ENV': '"production"',
+    // The downloadable game stays offline; an optional support address still works.
+    'import.meta.env': JSON.stringify({ VITE_SUPPORT_EMAIL: env.VITE_SUPPORT_EMAIL ?? '' }),
+  },
   loader: { '.woff': 'dataurl', '.woff2': 'dataurl' },
 })
 

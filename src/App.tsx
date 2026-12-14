@@ -7,6 +7,7 @@ import { Minimap, World, type Direction } from './game/World'
 import { useGameAudio } from './gameAudio'
 import { useI18n } from './i18n'
 import { useFullscreen } from './useFullscreen'
+import { useLiveStats } from './analytics/useLiveStats'
 import {
   Collection, Demo, Finale, Modal, Network, Report, Workshop,
 } from './Panels'
@@ -45,7 +46,7 @@ function initialSession() {
 }
 
 export function App() {
-  const { t, format, locale, regionText, entityText, noticeText } = useI18n()
+  const { t, format, locale, language, regionText, entityText, noticeText } = useI18n()
   const frame = useRef<HTMLDivElement>(null)
   const display = useFullscreen(frame)
   const [initial] = useState(initialSession)
@@ -71,6 +72,11 @@ export function App() {
   const progress = getProgress(save, save.day)
   const global = stats(save)
   const regional = regionStats(save, save.day)
+  const liveStats = useLiveStats({
+    day: save.day, mode: save.mode, delivered: save.delivered, rate: save.rate,
+    completed_regions: global.completed, hubs: global.hubCount, language,
+    activity: menu ? 'menu' : paused || panel !== null || entity !== null ? 'paused' : 'playing',
+  })
   const titleRegion = regions[0]
   const cue = useGameAudio(settings.music, settings.sfx, menu ? 0 : region.note, panel === 'pause')
 
@@ -364,7 +370,8 @@ export function App() {
               <div className="panel-buttons"><button className="btn" onClick={() => switchMode('authentic')}>{t('Authentic Adventure')}</button><button className="btn" onClick={() => switchMode('demo')}>{t('Continue Demo')}</button></div>
             </>}
             {panel === 'settings' && <AccessibilityPanel settings={settings} change={changeSettings} download={download} upload={upload}
-              fullscreen={display.fullscreen} toggleFullscreen={() => void display.toggle()}/>}
+              fullscreen={display.fullscreen} toggleFullscreen={() => void display.toggle()}
+              liveStats={liveStats.configured ? { sharing: liveStats.sharing, change: liveStats.changeSharing } : undefined}/>}
             {panel === 'pause' && <div className="menu-options">
               <button className="btn btn-primary" onClick={play}>{t('Resume Adventure')}</button>
               <button className="btn" onClick={() => open('settings')}>{t('Accessibility')}</button>

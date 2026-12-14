@@ -28,6 +28,10 @@ jobs:
       - name: Test gameplay
         run: npm test
       - name: Build site
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
         run: npm run build
       - name: Include third-party notices
         run: cp THIRD-PARTY-NOTICES.txt dist/
@@ -36,8 +40,17 @@ jobs:
         with:
           path: dist
 
+  analytics-database:
+    name: Verify statistics permissions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Test database access and session expiry
+        run: bash scripts/test-analytics.sh
+
   deploy:
-    needs: build
+    needs: [build, analytics-database]
     runs-on: ubuntu-latest
     permissions:
       pages: write

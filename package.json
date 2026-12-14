@@ -8,11 +8,13 @@
     "build": "tsc --noEmit && vite build",
     "build:standalone": "node scripts/standalone.mjs",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:analytics": "bash scripts/test-analytics.sh"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.2.7",
     "@fontsource/noto-sans-devanagari": "^5.3.2",
+    "@supabase/supabase-js": "^2.120.0",
     "phaser": "^3.90.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

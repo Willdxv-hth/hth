@@ -2,6 +2,7 @@ import { Icon } from './art'
 import { languageOptions, useI18n } from './i18n'
 import type { Settings } from './state/saveManager'
 import './accessibility.css'
+import { supportEmail, supportHref } from './analytics/config'
 
 type AccessibilityPanelProps = {
   settings: Settings
@@ -11,10 +12,11 @@ type AccessibilityPanelProps = {
   fullscreenAvailable?: boolean
   download?: () => void
   upload?: (file: File) => void
+  liveStats?: { sharing: boolean; change: (value: boolean) => void }
 }
 
 export function AccessibilityPanel({
-  settings, change, fullscreen, toggleFullscreen, fullscreenAvailable = true, download, upload,
+  settings, change, fullscreen, toggleFullscreen, fullscreenAvailable = true, download, upload, liveStats,
 }: AccessibilityPanelProps) {
   const { t, language, locale, setLanguage } = useI18n()
   const percentage = new Intl.NumberFormat(locale, { style: 'percent' })
@@ -102,6 +104,24 @@ export function AccessibilityPanel({
           </div>
         </fieldset>
       </div>
+
+      {liveStats && <fieldset className="access-panel-section">
+        <legend>{t('Live activity')}</legend>
+        <label className="access-panel-row access-switch-row">
+          <span>{t('Share anonymous live activity')}</span>
+          <span className="access-switch-control">
+            <input type="checkbox" role="switch" checked={liveStats.sharing} onChange={event => liveStats.change(event.currentTarget.checked)}/>
+            <span className="access-switch-track" aria-hidden="true" />
+            <span className="access-switch-state" aria-hidden="true">{t(liveStats.sharing ? 'On' : 'Off')}</span>
+          </span>
+        </label>
+        <p>{t('Shares your current region, progress and device category while you interact. No name, email or full save is sent.')}</p>
+      </fieldset>}
+
+      {supportHref && <fieldset className="access-panel-section">
+        <legend>{t('Support')}</legend>
+        <a className="access-button" href={supportHref}>{t('Email support')} · {supportEmail}</a>
+      </fieldset>}
 
       {(download || upload) && (
         <fieldset className="access-panel-section access-saves">
