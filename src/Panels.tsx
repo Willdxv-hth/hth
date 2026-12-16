@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type ReactNode } from 'react'
+import { maxLevel } from './simulation/config'
 import { Icon, Landscape } from './art'
 import { regions } from './data/regions'
 import { useI18n } from './i18n'
@@ -68,7 +69,8 @@ export function Workshop({ save, dispatch }: PanelProps) {
         <h3>{t(option.title)}</h3><p>{t(option.description)}</p>
         <p className="upgrade-benefit">{number(option.current, 2)} <Icon name="arrow" size={14}/> {number(option.next, 2)} {t(option.unit)}</p>
         <button className="btn" disabled={Boolean(option.locked || option.equipped) || save.candy < option.cost} onClick={() => dispatch({ type: 'buy', key: option.key })}>
-          {option.equipped ? t('Equipped') : option.locked ? t('Locked') : <><Icon name="cane" size={15}/>{number(option.cost)} · {t('Upgrade')}</>}
+          {option.equipped ? t('Equipped') : option.locked ? t(option.level >= maxLevel ? 'Max level' : 'Locked') :
+            save.candy < option.cost ? t('Need {count} more canes', {count: option.cost - save.candy}) : <><Icon name="cane" size={15}/>{number(option.cost)} · {t('Upgrade')}</>}
         </button>
       </article>)}
     </div>
@@ -131,7 +133,11 @@ export function Network({ save, dispatch, travel }: PanelProps & { travel: (day:
           <div><dt>{t('Open orders')}</dt><dd>{number(info.orders)}</dd></div>
           <div><dt>{t('Bottleneck')}</dt><dd>{t(info.bottleneck || global.bottleneck || 'None')}</dd></div>
         </dl>
-        {info.hub > 0 && <button className="btn" disabled={save.candy < info.upgradeCost} onClick={() => dispatch({type:'upgradeHub',day:active})}>{t('Expand')} · {number(info.upgradeCost)} <Icon name="cane" size={14}/></button>}
+        {!info.hub && active <= unlocked && <p>{!info.complete ? t('Complete the regional objective') :
+          save.candy < info.hubCost ? t('Need {count} more canes', {count: info.hubCost - save.candy}) : t('Build delivery hub')}</p>}
+        {!info.hub && info.complete && active <= unlocked && <button className="btn" disabled={save.candy < info.hubCost} onClick={() => dispatch({type:'buildHub',day:active})}>{t('Build hub')} · {number(info.hubCost)}</button>}
+        {info.hub >= maxLevel && <p>{t('Max level')}</p>}
+        {info.hub > 0 && info.hub < maxLevel && <button className="btn" disabled={save.candy < info.upgradeCost} onClick={() => dispatch({type:'upgradeHub',day:active})}>{save.candy < info.upgradeCost ? t('Need {count} more canes', {count: info.upgradeCost - save.candy}) : t('Expand')} · {number(info.upgradeCost)} <Icon name="cane" size={14}/></button>}
         <button className="btn btn-primary" disabled={active > unlocked} onClick={() => travel(active)}>{t('Travel here')} <Icon name="arrow" size={16}/></button>
       </div>
     </div>
