@@ -1,18 +1,21 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
-import { publicBackendConfig, supportAddress } from './src/analytics/settings'
+import { publicBackendConfig } from './src/analytics/settings'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', 'VITE_')
-  if ((env.VITE_SUPABASE_URL || env.VITE_SUPABASE_ANON_KEY) && !publicBackendConfig(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY)) {
-    throw new Error('Set both VITE_SUPABASE_URL (HTTPS project origin) and VITE_SUPABASE_ANON_KEY (public publishable/anon key). Secret or service-role keys must never enter a browser build.')
-  }
-  if (env.VITE_SUPPORT_EMAIL && !supportAddress(env.VITE_SUPPORT_EMAIL)) {
-    throw new Error('VITE_SUPPORT_EMAIL must be a real email address, not a placeholder.')
+  if (env.VITE_API_BASE_URL && !publicBackendConfig(env.VITE_API_BASE_URL)) {
+    throw new Error('VITE_API_BASE_URL must be a public HTTPS API URL or a loopback HTTP URL for local development.')
   }
   return {
     base: './',
     plugins: [react()],
+    server: {
+      fs: {
+        // Keep Vite's default private-file exclusions and protect the local service.
+        deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/backend/**', '**/.venv/**', '*.sqlite3*'],
+      },
+    },
     build: {
       chunkSizeWarningLimit: 1600,
       rollupOptions: { output: { manualChunks: { phaser: ['phaser'] } } },

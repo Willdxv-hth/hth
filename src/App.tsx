@@ -76,7 +76,7 @@ export function App() {
     day: save.day, mode: save.mode, delivered: save.delivered, rate: save.rate,
     completed_regions: global.completed, hubs: global.hubCount, language,
     activity: menu ? 'menu' : paused || panel !== null || entity !== null ? 'paused' : 'playing',
-  })
+  }, save, worldEpoch)
   const titleRegion = regions[0]
   const cue = useGameAudio(settings.music, settings.sfx, menu ? 0 : region.note, panel === 'pause')
 

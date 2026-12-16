@@ -10,13 +10,9 @@ Enable hosting in the repository’s **Settings → Pages**, with **Build and de
 
 ## Owner dashboard and support
 
-The private [owner dashboard](https://willdxv-hth.github.io/hth/#dashboard) is connected to the site's Supabase project for anonymous active sessions, device categories, game regions and progress. Owner sign-in and a database administrator allowlist protect the statistics; players do not need accounts. The downloadable standalone game keeps activity reporting disabled.
+Players can use the full game without an account or backend. On a site configured with `VITE_API_BASE_URL`, the private `#dashboard` shows live sessions, estimated playtime, delivery and map events, service status and support tickets. Players can opt out of activity reporting or send a support request from **Accessibility**. The downloadable game runs offline and never sends telemetry.
 
-Follow [live dashboard setup](docs/live-dashboard.md) to create a free-tier backend, apply the database migration, add the owner account, and configure the public GitHub Actions variables. The same guide covers email support and custom domains. Copy [.env.example](.env.example) to `.env.local` for local configuration. Never put a Supabase secret or service-role key in a frontend build.
-
-The optional email support link appears in **Accessibility** after `VITE_SUPPORT_EMAIL` is set to a real mailbox. It opens the player's email app; a custom domain and mailbox must be arranged separately.
-
-The game has touch controls and responsive menus. Chromium mobile emulation has been checked at phone and tablet widths, including 320px portrait and phone landscape; physical iPhone/Safari and Android testing remains separate.
+The optional service runs on Python 3.12, FastAPI and SQLite. The operator guide includes Windows startup, administrator creation, SMTP, backups, Cloudflare Tunnel, custom domains and a staged migration from the deployed Supabase version. The legacy SQL and rollback checks remain in the repository. [Setup and cutover guide](docs/live-dashboard.md)
 
 ## Play locally
 
@@ -55,7 +51,7 @@ npm test
 npm run build
 ```
 
-Vite prints the local development address in the terminal. Deploy the contents of `dist/` to a static host after building. The game uses React and TypeScript for menus, Phaser for the tile-based world, and a state reducer for the time-based logistics simulation. It requires no server-side service.
+Vite prints the local development address in the terminal. Deploy the contents of `dist/` to a static host after building. The game uses React and TypeScript for menus, Phaser for the tile-based world, and a state reducer for the time-based logistics simulation. Gameplay and local saves work independently of the optional API.
 
 Run `npm run build:standalone` to rebuild the self-contained `play.html` from source.
 

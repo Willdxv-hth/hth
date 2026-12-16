@@ -1,119 +1,188 @@
-# Private live statistics
+# Operating the game API
 
-The game remains a static GitHub Pages site. Supabase receives anonymous activity reports and authenticates the dashboard owner. The published project's public URL and publishable key are configured in `src/analytics/site-config.ts`; GitHub Actions variables can override them for a different project. Only public browser credentials belong in that file. Owner passwords and privileged keys must never be committed. The standalone download disables statistics and remains usable offline.
+GitHub Pages serves the game. A separate FastAPI process on the operator’s PC owns presence, gameplay events, the owner dashboard and support tickets. A missing API URL disables the optional integration. The standalone build always disables it. Browser saves stay on the device.
 
-The dashboard is at `https://willdxv-hth.github.io/hth/#dashboard`. Its URL is public; reading its data requires a signed-in, explicitly allowlisted administrator. Hiding a link or knowing the URL does not grant access.
+## Start on a Windows PC
 
-## What the numbers mean
+Use Python 3.12 and Node.js 22. Run the following in PowerShell at the repository root. The examples use `C:\Games\hth` and TCP port 8765. Choose a private local directory for the database. Grant access to the Windows service account and the operators who handle tickets.
 
-The dashboard counts recent **sessions/tabs**, not verified unique people or named accounts. Anonymous visitors do not need Supabase Auth accounts. The client sends a heartbeat while visible and recently interacting, stops after 60 seconds without trusted input, and attempts to disconnect when hidden or closed. The server expires a session 75 seconds after its last successful heartbeat, including after a browser crash. Closing a tab or going idle may therefore take time to disappear from the count.
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+Copy-Item backend\.env.example backend\.env
+Copy-Item .env.example .env.local
+```
 
-Reported fields are a random session identifier, device category, in-game region/day, authentic/demo mode, delivery totals and rate from the current save, completed regions, hub count, activity, and interface language. Region means a location **inside the game**, not a player's real-world location. The application does not send names, email addresses, IP addresses, precise coordinates, a full user agent, or complete saves as telemetry. Supabase may keep its own platform request logs under its service policies.
+Set `VITE_API_BASE_URL=http://127.0.0.1:8765` in the root `.env.local`. For local testing the backend example already allows `http://localhost:5173` and `http://127.0.0.1:5173`. Run from the same directory for each start so the relative database path stays consistent. Environment variables take precedence over `backend/.env`.
 
-Each tab has a separate random write capability; only its SHA-256 hash is stored in the database. Another tab cannot update or delete that session without the capability. Clients cannot read either session tables or the admin allowlist directly. The database permits only narrow public write RPCs and an administrator-only snapshot RPC. An authenticated account does not become an administrator merely by signing up or changing profile metadata.
+```powershell
+.\.venv\Scripts\python.exe -m backend.cli migrate
+.\.venv\Scripts\python.exe -m backend.cli set-admin owner
+.\.venv\Scripts\python.exe -m uvicorn backend.app:app --host 127.0.0.1 --port 8765 --workers 1 --no-proxy-headers --no-access-log
+```
 
-Counts, device categories, and gameplay figures are self-reported and can be scripted. They are operational estimates, not verified identities or billing measurements. Save totals include demo progress and can count the same save in separate tabs. Aggregates cover every live row; the session list is capped at the 100 most recently seen rows and identifies when it is truncated.
+Enter a unique password at the prompt. In another PowerShell window at the repository root, start Vite and check the API.
 
-## Create the backend
+```powershell
+Invoke-RestMethod http://127.0.0.1:8765/health
+npm ci
+npm run dev -- --port 5173 --strictPort
+```
 
-1. Create a Supabase project in your own account. A Free project can be used initially; its quotas and availability limits still apply. No project, paid plan, or subscription is created by this repository.
-2. In Supabase's database extensions settings, enable **pg_cron** so retention continues when nobody visits the game.
-3. As the database owner, run [the migration](../supabase/migrations/202612140001_live_stats.sql) in the project's SQL editor. It can be reapplied safely. It creates the private tables, validated RPCs, permissions, and a cleanup job when `pg_cron` is already enabled.
-4. In **Authentication → Users**, create the owner account using an email address and password. Use Supabase's secure interface for the password; never commit it to the repository. Record that user's UUID. Then turn off **Allow new users to sign up** in the Auth settings; the owner dashboard has no signup form and does not need public registration. Player anonymous sign-in does **not** need to be enabled for this design.
-5. Allow that UUID in the SQL editor:
+Open `http://127.0.0.1:5173/` to play and `http://127.0.0.1:5173/#dashboard` to sign in. On Linux/macOS use `python3.12 -m venv .venv`, `.venv/bin/python` and `cp` for the corresponding commands. The host needs no PostgreSQL server or Docker installation.
 
-   ```sql
-   insert into private.live_dashboard_admins (user_id)
-   values ('REPLACE_WITH_OWNER_AUTH_USER_UUID')
-   on conflict (user_id) do nothing;
+## Configuration and access
+
+| Setting | Purpose |
+| --- | --- |
+| `VITE_API_BASE_URL` | Public HTTPS base URL in the Pages build, or HTTP on loopback during development. Restart Vite or rebuild after changing it. |
+| `HTH_DB_PATH` | SQLite file, default `backend/data/game.sqlite3`. Use an absolute path on a local disk for a scheduled service. Keep it outside all published directories, including `public/` and `dist/`. |
+| `HTH_ALLOWED_ORIGINS` | Comma-separated browser origins including scheme and optional port. For the existing Pages site use `https://willdxv-hth.github.io`. Omit paths and trailing slashes. |
+| `HTH_TRUST_CLOUDFLARE` | Default false. Set true only with a dedicated loopback origin reached through your Cloudflare Tunnel. |
+| `HTH_ADMIN_SESSION_SECONDS` | Absolute owner session lifetime, default 14400 seconds. |
+| `HTH_TELEMETRY_RETENTION_DAYS` | Default 7. Controls raw session/event and playtime history. |
+| `HTH_SUPPORT_RETENTION_DAYS` | Default 30. Counts from ticket creation, including open tickets. |
+| `HTH_SMTP_*` | Optional owner mailbox and SMTP transport, configured only in the backend environment. |
+
+Only the API URL belongs in the Pages build. The server stores salted scrypt password hashes and issues random expiring server-side sessions with hashed tokens. The dashboard holds its bearer token in tab memory. Reloading the page requires sign-in. Sign out revokes the token. Running `set-admin owner` again rotates the password and revokes existing sessions. `revoke-admin owner` removes that account and its sessions. There is no public registration.
+
+The browser sends JSON and explicit Authorization headers, with credentials omitted. The API uses an exact CORS allowlist and rejects unapproved Origin headers. Cross-origin requests use preflight. There are no ambient authentication cookies or third-party cookie requirements. CORS applies to a whole origin, including other project paths hosted on the same GitHub Pages origin. Use a dedicated custom site origin if that boundary matters to the operator.
+
+## What the dashboard measures
+
+| Measurement | Definition |
+| --- | --- |
+| Active sessions and device mix | One tab session per active period. Trusted input in a visible game starts reporting. Heartbeats are spaced 15 seconds apart. Hiding a tab, closing it or reaching 60 seconds idle triggers a best-effort disconnect. The server excludes rows at 75 seconds since the last heartbeat. |
+| Daily and hourly sessions | New sessions counted at server receipt time. The dashboard shows seven UTC dates and 24 UTC hours, including the current partial buckets. Returning to a tab can start another session. |
+| Estimated playtime | Up to 15 seconds between consecutive reports that both say playing. Missing heartbeats, paused menus and background time do not add long periods of play. |
+| Deliveries and map completions | Observed completion of manual stop orders and region objectives, including the finale. Preloaded demo progress and imported saves establish a baseline. Device categories, save totals, progress and events are client-reported estimates. |
+| Errors | Coarse client error occurrences during active reporting, with no message, URL or stack trace. Transport outages appear as a connection problem on the dashboard. |
+| Service status | Successful API/database read and the time of the last completed retention run. Figures refresh every five seconds while the dashboard is visible. |
+
+In-game region, day, mode, interface language, category of device and progress are the only activity dimensions. The most recent 100 active rows are shown individually. Totals cover all active rows. Multiple tabs may count the same save. A player can disable reporting in **Accessibility → Live activity**. Identifiers and write capabilities are per session. The server stores capability hashes and assigns event times. Retries with the same session and event ID count once.
+
+The application does not persist IP addresses, browser fingerprints, complete saves or raw errors. Rate limiting derives a temporary keyed identifier from the socket peer in memory. Single-worker operation keeps limits global to the service. With trusted Cloudflare mode, the service accepts the single Cloudflare client address only from a loopback peer. A shared NAT can still group players together. Keep access logging off and review Cloudflare, SMTP provider and Windows logging/retention separately.
+
+## API surface
+
+All paths are relative to the configured base URL. Send application/json for JSON bodies. Requests are limited to 8192 bytes. The service rejects unexpected telemetry fields and out-of-range counts. Normal responses include UTC server times where applicable.
+
+| Method and path | Input or access | Result |
+| --- | --- | --- |
+| GET /health | Public | Service and database readiness |
+| POST /v1/sessions | device, day, mode, delivered, rate, completed_regions, hubs, activity, language | 201 with session_id and a one-time return of the write_token |
+| POST /v1/sessions/{id}/heartbeat | Session bearer, same activity fields | 204 |
+| POST /v1/sessions/{id}/disconnect | Session bearer | 204, repeatable |
+| POST /v1/sessions/{id}/events | Session bearer, event_id UUID, kind, day, quantity | 204, deduplicated per session |
+| POST /v1/admin/login | username and password | token and expires_at |
+| POST /v1/admin/logout | Admin bearer | 204, token revoked |
+| GET /v1/admin/snapshot | Admin bearer | Live totals and samples, history and service state |
+| POST /v1/support/tickets | request_id UUID, message, optional reply_email | 201 with reference and status |
+| POST /v1/support/status | Ticket reference | Reference and status |
+| GET /v1/admin/tickets?offset=0 | Admin bearer | Tickets, notification state and pagination |
+| PATCH /v1/admin/tickets/{reference} | Admin bearer and status (open or resolved) | Updated ticket |
+
+A missing/expired admin session returns 401, an invalid write capability 403 and an ended gameplay session 410. A conflicting idempotency key returns 409. A 429 response includes a retry interval. A failed poll clears live figures until an authorized snapshot succeeds.
+
+## Tickets and mail
+
+Players can send a message in **Accessibility → Support** and save the returned reference to check status later. A reply email is optional. Someone holding the reference can read open/resolved status. Message text and the reply address are available to authenticated administrators. Support details are separate from gameplay activity.
+
+Configure the following in `backend/.env` to notify the owner. Use the provider’s verified sending identity, destination and app-specific SMTP credential. Use `HTH_SMTP_SECURITY=starttls` and port 587, or `ssl` and port 465 if required by your provider. Configuration names are `HTH_SMTP_HOST`, `HTH_SMTP_PORT`, `HTH_SMTP_SECURITY`, `HTH_SMTP_USERNAME`, `HTH_SMTP_PASSWORD`, `HTH_SMTP_FROM_ADDRESS` and `HTH_SMTP_TO_ADDRESS`. Restart the API when settings change.
+
+The ticket and notification state are committed together. Submitting a ticket succeeds when SQLite commits it, independently of mail delivery. The worker sends the reference to the configured owner mailbox. Open the ticket in the dashboard to read it or reply using your mailbox. The dashboard shows queued, retry, sent, failed or disabled. Sent means the SMTP relay accepted the message. Retries follow 1, 5, 30 and 120 minute delays. A crash after SMTP acceptance can result in a repeat notification with the same reference. After fixing SMTP, run the following to requeue disabled or failed messages still within retention.
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.support retry-mail
+```
+
+Each source can submit four requests per hour, with a 120-per-hour service limit. Status lookups have their own limit. The worker deletes expired tickets, messages and reply addresses at startup and on the retention schedule. Apply the same deletion policy to exported copies, backups and replies in your own mailbox.
+
+## HTTPS, Pages and an approved network test
+
+1. Test locally first. For public service use a domain you control, an existing Cloudflare account and the official `cloudflared` client. The following commands are manual operator actions which create a tunnel and DNS route in that account. Replace example hostnames, paths and UUIDs throughout.
+2. In PowerShell, run `cloudflared tunnel login`, then `cloudflared tunnel create hth-api`. Record its UUID and generated credential-file path. Run `cloudflared tunnel route dns hth-api api.your-domain.example`.
+3. Save the following as `C:\Games\hth-host\cloudflared.yml`, outside the checkout. Restrict read access to the tunnel account. Use the actual generated credentials path.
+
+   ```yaml
+   tunnel: YOUR-TUNNEL-UUID
+   credentials-file: 'C:\Users\YOUR-ACCOUNT\.cloudflared\YOUR-TUNNEL-UUID.json'
+   ingress:
+     - hostname: api.your-domain.example
+       service: http://127.0.0.1:8765
+     - service: http_status:404
    ```
 
-   To revoke an owner, delete their row from `private.live_dashboard_admins`. The next snapshot request is denied even if their Auth session is still signed in. Do not expose this table or grant public clients permission to edit it.
+4. Run `cloudflared tunnel --config C:\Games\hth-host\cloudflared.yml ingress validate`, then `cloudflared tunnel --config C:\Games\hth-host\cloudflared.yml run hth-api`. Keep Uvicorn bound to loopback. The tunnel makes an outbound connection. No router port forwarding or inbound Windows firewall exception is needed. Visit `https://api.your-domain.example/health`. [Cloudflare Tunnel documentation](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
+5. Add the exact frontend HTTPS origin to `HTH_ALLOWED_ORIGINS` and restart the API. A GitHub Actions **repository variable** named `VITE_API_BASE_URL` sets the Pages build destination. Set it to `https://api.your-domain.example`. For a separate custom game domain, verify ownership and set the custom domain in **Settings → Pages**, apply GitHub’s DNS records, enable HTTPS and add that origin to the API allowlist. Changing the game’s host also changes the browser storage origin. Use **Accessibility → Export save / Import save** to move progress. [GitHub Pages custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site)
+6. Arrange an approved test with college IT. Supply the exact game and API hostnames, outbound HTTPS port 443, expected request types and data fields. Use an approved device and account. Try a session, owner poll, ticket and reply-address-free status lookup from the permitted network. Check HTTPS and approved filtering with IT if a hostname or preflight is blocked.
 
-6. Find the project's HTTPS URL and its **publishable key** or legacy **anon key**. These are public frontend configuration; a service-role key or other privileged key must never be used in this website.
+## Restart, retention, backups and restore
 
-## Configure GitHub Pages
+For unattended Windows startup, create two tasks in **Task Scheduler → Create Task**. Run them under a dedicated account with access to its files, select **Run whether user is logged on or not**, trigger **At startup**, and enable restart after failure. Set the task duration to unlimited and the multiple-instances option to **Do not start a new instance**. Keep the host awake during service hours.
 
-The published site already has its public project configuration in `src/analytics/site-config.ts`. To use another project through build-time overrides, open **Settings → Secrets and variables → Actions → Variables** and add both Supabase variables:
+| Task | Program | Arguments | Start in |
+| --- | --- | --- | --- |
+| HTH API | `C:\Games\hth\.venv\Scripts\python.exe` | `-m uvicorn backend.app:app --host 127.0.0.1 --port 8765 --workers 1 --no-proxy-headers --no-access-log` | `C:\Games\hth` |
+| HTH Tunnel | Full path to `cloudflared.exe` | `tunnel --config C:\Games\hth-host\cloudflared.yml run hth-api` | `C:\Games\hth-host` |
 
-| Variable | Value |
-| --- | --- |
-| `VITE_SUPABASE_URL` | The actual Supabase project URL, such as `https://PROJECT_REF.supabase.co` |
-| `VITE_SUPABASE_ANON_KEY` | The project's publishable key or legacy anon key |
-| `VITE_SUPPORT_EMAIL` | A real inbox you control; leave empty until an address exists |
+Use **End**, then **Run** on the appropriate task after configuration changes. Verify local and tunneled health and an authenticated snapshot after restarting. Automatic pruning runs with the API independent of visitors, at startup and every 15 minutes. A powered-off PC cannot run maintenance. Use the CLI to apply retention on demand.
 
-The frontend includes these values in its public build. The backend URL and public key do not grant dashboard access; the SQL permissions and admin Auth session enforce that. No privileged Supabase key is needed by the Pages workflow.
-
-After changing variables, run **Actions → Deploy GitHub Pages → Run workflow** on `main`, or push a code change. Variables are embedded during the build, so changing them does not update an already published site by itself.
-
-For local development, place the same non-privileged values in a Git-ignored `.env.local`, then restart Vite. Do not put passwords or a service-role key there. Open the site's `#dashboard` route and sign in with the owner account created above. Email/password sign-in does not require an email-delivery integration or a player registration flow.
-
-## Retention
-
-Heartbeats opportunistically remove up to 100 rows older than 23 hours. This bounds the work done by a public request, but it cannot remove data while the site is idle. The scheduled job is required to enforce the intended retention window without incoming traffic.
-
-If `pg_cron` was enabled **after** the migration, run this as the database owner:
-
-```sql
-select cron.schedule(
-  'santa-prune-live-sessions',
-  '*/15 * * * *',
-  'select private.prune_live_game_sessions(10000);'
-);
+```powershell
+.\.venv\Scripts\python.exe -m backend.cli prune
+.\.venv\Scripts\python.exe -m backend.cli export-daily | Set-Content -Encoding utf8 .\daily.csv
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+.\.venv\Scripts\python.exe -m backend.cli backup "D:\HTH-backups\game-$stamp.sqlite3"
 ```
 
-This named schedule is safe to refresh. With a healthy scheduler and fewer than 10,000 expired rows per run, rows are normally retained for less than 23 hours 15 minutes. Monitor the cleanup job if usage grows, or increase its frequency so batches keep up. Live statistics always exclude rows older than 75 seconds regardless of cleanup state.
+Create a private backup directory first on a filesystem that supports hard links, such as NTFS. Choose a new filename for each backup. Use the SQLite online backup command above to capture committed writes including the WAL. Schedule it at the desired frequency and rotate encrypted backups within the retention policy. A backup includes password hashes and support data. Store SMTP and tunnel credentials separately. The daily CSV contains aggregate statistics.
 
-Inspect the scheduled job and recent results in Supabase Cron. A failed or disabled scheduler means retention is not being enforced while the site is idle. The cleanup function is not callable by public clients or signed-in dashboard users.
+To restore, stop both tasks, retain the current database and its WAL/SHM files together in a recovery directory, and copy the chosen backup into a **new directory**. Point `HTH_DB_PATH` at that restored file. Use the matching code version. Run `migrate` and `prune`, rotate or revoke restored administrator credentials, and check notification states before reconnecting SMTP. Start the API, verify health and dashboard totals, then restart the tunnel. Restoring an older backup can re-enable old admin sessions or requeue previously sent mail. Verify with SMTP and the public tunnel disabled first.
 
-## Verify a configured project
+## Migration, verification and rollback
 
-1. Open the public game in two tabs or browsers and interact with the game. Use **Advent Mode → Early Game** if calendar dates would otherwise lock play.
-2. Sign into `#dashboard` using the allowlisted owner. Check that both sessions appear, in-game region and device counts update, and the refresh status is current.
-3. An unauthenticated dashboard and a signed-in account outside the allowlist must be denied data access. Public clients must not be able to select the private tables directly.
-4. Close a game tab and verify its row disappears, allowing for the 75-second expiry fallback. Stop interacting with the other tab and verify it eventually expires too. A backend error must display a connection problem rather than falsely reporting zero players.
-5. Confirm the retention job runs successfully even when no sessions are reporting.
+The pre-cutover Pages source is commit `dd3aedc490cbdde63fcb5a63258b2badcc88e703`. Keep the hosted Supabase project, its administrator, scheduled cleanup, existing repository variables and the currently deployed artifact available through acceptance. The feature branch removes Supabase from the new browser bundle. The legacy migration and tests are retained for rollback. [Previous production setup](https://github.com/Willdxv-hth/hth/blob/dd3aedc490cbdde63fcb5a63258b2badcc88e703/docs/live-dashboard.md)
 
-Do not call this a live, connected dashboard until these checks pass against the actual project. No hosted Supabase project or owner account is included in the source repository.
+1. If you need an export of the old live totals, run the following in the Supabase SQL editor as the database owner and download the result as CSV. Record the export time. The old schema contains short-lived presence and an Auth allowlist. Create a fresh owner with `set-admin` and let new tabs receive new capabilities. The old service has no historical delivery event or playtime ledger to import. Preserve the CSV as a dated legacy observation. The new charts begin with traffic observed by the new service.
 
-## Automated SQL integration checks
+   ```sql
+   SELECT now() AS exported_at, device, day, count(*) AS live_sessions,
+          sum(delivered) AS presents_in_active_saves, sum(rate) AS combined_rate
+   FROM private.live_game_sessions
+   WHERE last_seen > now() - interval '75 seconds'
+   GROUP BY device, day ORDER BY device, day;
+   ```
 
-Run:
+2. Back up any existing SQLite database, then run `migrate`. Numbered SQLite migrations and their version entries commit together and can be run again. Use a local build from this branch against the candidate API for acceptance. Test with two interacting tabs, stop one, allow the other to idle, confirm graph counts and check a saved game's reload. Confirm unauthenticated requests cannot read the snapshot or tickets. Check an opted-out tab and the standalone download. Disconnect the API and confirm the game still plays and the dashboard reports the outage.
+3. Test a support receipt, status change, real SMTP delivery, SMTP outage/retry, reboot, retention and backup restore on the intended host. Validate on the approved college network and on physical devices available to the operator. Verify the replacement with the owner **before** approving merge/deployment. The Pages workflow deploys from `main` after the frontend and backend checks pass. The workflow builds/tests PRs without deploying them.
+4. After approved cutover, recheck the public Pages URL and `#dashboard` against the intended host. Existing open tabs on the previous build may continue reporting to Supabase. After acceptance and the rollback window agreed by the owner, obsolete Actions variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SUPPORT_EMAIL`) can be removed. Retire the old hosted service separately with owner approval.
+5. For a frontend rollback, keep the SQLite database and take a fresh backup including new tickets. Prepare a revert of the cutover commit(s) on a branch, restore the old public build variables if removed, verify the old release against its retained Supabase project and have the owner approve redeployment. Restore both the frontend source/lockfile and its Pages workflow. For an API-only rollback, restore the matching code and a pre-migration SQLite backup using the procedure above. Handle tickets received since the backup before switching databases.
 
-```sh
-bash scripts/test-analytics.sh
+## Run the checks
+
+```powershell
+npm ci
+npm test
+npm run build
+npm run build:standalone
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements-test.txt
+.\.venv\Scripts\python.exe -m unittest discover -s backend/tests -v
 ```
 
-The script uses the selected Docker daemon (`DOCKER_HOST` is supported), pulls `postgres:17-alpine` when absent, creates a disposable database with `--network none`, and executes the actual migration twice before running the integration checks. It publishes no ports, uses no persistent volume, and removes only its own test container. The trust authentication setting is confined to this isolated test container and is not a production Supabase setting.
+The FastAPI suite uses temporary on-disk SQLite databases and runs the actual migrations. The Pages workflow now runs this suite in place of the old PostgreSQL-only checks. With the virtual environment active, `npm run test:analytics` runs the same API tests. To verify the retained Supabase migration separately in a Bash/Docker environment, run `npm run test:analytics:legacy`. Open the generated `play.html` directly for the standalone game.
 
-In the managed Cloud environment, select its verified local Docker endpoint:
+### Touch controls and offline browser checks
 
-```sh
-env -u DOCKER_CONTEXT -u DOCKER_TLS -u DOCKER_TLS_VERIFY -u DOCKER_CERT_PATH \
-  DOCKER_HOST=unix:///var/run/docker.sock bash scripts/test-analytics.sh
+Run these optional commands from the repository root with the Python virtual environment active. The smoke test serves the built artifacts on a temporary loopback port and deliberately rejects external HTTP requests. Use a test URL when building the artifacts.
+
+```powershell
+python -m pip install playwright
+python -m playwright install chromium
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:47219'
+npm run build
+npm run build:standalone
+python scripts/test-mobile.py --api-url $env:VITE_API_BASE_URL
+Remove-Item Env:VITE_API_BASE_URL
 ```
 
-The tests exercise real PostgreSQL permissions and RLS, capability forgery, direct-access denial, admin allowlisting and revocation, server timestamps, payload bounds, stale-session filtering, bounded cleanup, complete aggregates beyond the sample limit, and repeatable disconnects. The test-only `auth.uid()` shim reads the same session claim used by the production function. These checks do not validate a hosted Supabase Auth gateway, project provisioning, or production network access; the configured-project checks above remain necessary.
-
-## Support email and a custom domain
-
-The support link opens the player's email app with a message to `VITE_SUPPORT_EMAIL`. A mail link is free; it does not provision an inbox, send mail in the background, or purchase a domain. Set the variable only after the inbox is real. Owning a domain alone does not create email hosting.
-
-A custom domain can be attached to this existing GitHub Pages site after its registration and DNS setup. Configure the chosen domain in the repository's Pages settings and follow GitHub's displayed DNS and HTTPS instructions. Domain registration and email hosting are separate services with their own prices and renewal terms.
-
-### Starting budget
-
-| Item | Starting cost |
-| --- | --- |
-| Existing public GitHub Pages website | US$0 |
-| Supabase Free backend | US$0 within the free quotas |
-| Support email link in the game | US$0 |
-| Ordinary `.com` domain | Roughly US$10–25 per year; an estimate, not a registrar quote |
-| Receiving forwarded domain email | Can be free with a suitable provider |
-| A mailbox that sends replies as `support@your-domain` | Provider-dependent; separate from registration |
-
-[Supabase's current Free plan](https://supabase.com/pricing) includes a 500 MB database and 5 GB egress; free projects can pause after one week of inactivity. Its Pro plan starts at US$25 per month. A free backend is suitable for starting out, but it does not promise continuous availability or unlimited usage.
-
-[Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/) is one forwarding option. Forwarding receives messages at your domain and delivers them to an existing inbox; it does not by itself provide outbound mail from that address. Confirm the selected provider's terms before configuring it.
-
-Possible `.com` names are `santas25days.com` and `santadeliverygame.com`. Their registry RDAP endpoints returned no registration record when checked on 14 December 2026; that is not a registrar availability guarantee or price quote. No domain, mailbox or paid subscription has been purchased. Before buying, choose the exact domain and review its registration price, renewal price, taxes, privacy options and automatic renewal terms.
+The test exercises the direction pad and Interact button, opens the 25-door calendar and reloads the saved position and high-contrast setting at 320×640, 667×375 and 820×1180. It verifies that failed API requests allow hosted gameplay to continue and that the standalone HTML makes no additional HTTP requests during offline play. Use `--chromium PATH` to select a system Chromium executable. Direct file opening and physical iOS/Android testing are separate manual checks.

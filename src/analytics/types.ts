@@ -25,6 +25,22 @@ export interface DashboardSnapshot {
   by_region: { day: number; sessions: number }[]
   sessions: LiveSession[]
   truncated: boolean
+  daily: {
+    date: string
+    sessions: number
+    play_seconds: number
+    deliveries: number
+    completions: number
+    errors: number
+  }[]
+  hourly: { hour: string; sessions: number }[]
+  by_map: { day: number; completions: number; deliveries: number }[]
+  service: { status: 'ok'; database: 'ok'; retention_at: string | null }
 }
 
 export type GameActivity = Pick<LiveSession, 'day' | 'mode' | 'delivered' | 'rate' | 'completed_regions' | 'hubs' | 'activity' | 'language'>
+
+export type Heartbeat = GameActivity & { device: Device }
+export interface SessionKey { session_id: string; write_token: string }
+export interface GameEvent { kind: 'map_complete' | 'delivery' | 'error'; day: number; quantity: number }
+export type IdentifiedEvent = GameEvent & { event_id: string }

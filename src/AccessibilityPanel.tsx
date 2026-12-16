@@ -2,7 +2,8 @@ import { Icon } from './art'
 import { languageOptions, useI18n } from './i18n'
 import type { Settings } from './state/saveManager'
 import './accessibility.css'
-import { supportEmail, supportHref } from './analytics/config'
+import { backendConfig } from './analytics/config'
+import { SupportPanel } from './support/SupportPanel'
 
 type AccessibilityPanelProps = {
   settings: Settings
@@ -118,10 +119,7 @@ export function AccessibilityPanel({
         <p>{t('Shares your current region, progress and device category while you interact. No name, email or full save is sent.')}</p>
       </fieldset>}
 
-      {supportHref && <fieldset className="access-panel-section">
-        <legend>{t('Support')}</legend>
-        <a className="access-button" href={supportHref}>{t('Email support')} · {supportEmail}</a>
-      </fieldset>}
+      {backendConfig && <SupportPanel />}
 
       {(download || upload) && (
         <fieldset className="access-panel-section access-saves">

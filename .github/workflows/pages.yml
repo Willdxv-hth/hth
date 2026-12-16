@@ -3,13 +3,15 @@ name: Deploy GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: github-pages
+  group: github-pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -25,14 +27,14 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Test gameplay
+      - name: Test gameplay and HTTP clients
         run: npm test
       - name: Build site
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-          VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
         run: npm run build
+      - name: Verify offline build
+        run: npm run build:standalone
       - name: Include third-party notices
         run: cp THIRD-PARTY-NOTICES.txt dist/
       - name: Upload Pages artifact
@@ -40,17 +42,23 @@ jobs:
         with:
           path: dist
 
-  analytics-database:
-    name: Verify statistics permissions
+  api:
+    name: Test FastAPI and SQLite
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Test database access and session expiry
-        run: bash scripts/test-analytics.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: python -m pip install -r backend/requirements-test.txt
+      - run: python -m unittest discover -s backend/tests -v
 
   deploy:
-    needs: [build, analytics-database]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [build, api]
     runs-on: ubuntu-latest
     permissions:
       pages: write
