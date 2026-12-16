@@ -127,7 +127,8 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
   const dy = target ? target.y - save.position.y : 0
   const bearing = [dx && (dx < 0 ? '←' : '→') + Math.abs(dx), dy && (dy < 0 ? '↑' : '↓') + Math.abs(dy)].filter(Boolean).join(' ')
   const titleRegion = regions[0]
-  const cue = useGameAudio(settings.music, settings.sfx, menu ? 0 : region.note, panel === 'pause')
+  const cue = useGameAudio(settings.music, settings.sfx, menu ? 0 : region.note, paused,
+    entity?.kind === 'mentor' ? entity.name : undefined)
 
   const dispatch = useCallback((action: Action) => {
     setSave(current => gameReducer(current, action))
@@ -198,7 +199,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
     if (target.kind === 'delivery') dispatch({ type:'interact', id:target.id })
     setDirection(null)
     setEntity(target)
-    cue('select')
+    if (target.kind !== 'mentor') cue('select')
   }, [dispatch, cue, practice, goal.target, lesson.moved, save.pending])
 
   function play() {

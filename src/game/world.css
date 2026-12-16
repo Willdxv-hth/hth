@@ -25,5 +25,5 @@
   width: 100%;
   aspect-ratio: 1;
   image-rendering: pixelated;
-  background: #324941;
+  background: var(--navy);
 }

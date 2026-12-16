@@ -5,14 +5,16 @@ const cueNotes: Record<Cue, number[]> = {
   open: [60, 67, 72], deliver: [72, 76, 79], purchase: [62, 66, 69, 74],
   quest: [65, 69, 72, 77], select: [62], finale: [60, 64, 67, 72, 76, 79, 84],
 }
+// Original four-bar carol phrases. Each bar has eight eighth notes.
 const tunes = [
-  [0, 4, 7, 12, 11, 7, 4, null, 2, 5, 9, 12, 9, 5, 2, null],
-  [0, 7, 9, 7, 4, 7, 9, 12, 11, 7, 4, 2, 5, 4, 2, null],
-  [0, 3, 7, 10, 12, 10, 7, null, 5, 8, 12, 10, 8, 7, 3, null],
-  [7, 12, 7, 4, 2, 5, 9, 7, 0, 4, 7, 12, 14, 12, 7, null],
+  [7, 7, 12, null, 11, 9, 7, 4, 5, 9, 12, 14, 12, null, 9, 5,
+   2, 7, 11, null, 14, 12, 11, 7, 12, 7, 4, 2, 0, null, null, null],
+  [4, 7, 4, 7, 12, null, 7, 4, 9, 12, 9, 12, 17, null, 16, 12,
+   14, null, 11, 7, 9, 11, 14, 11, 12, null, 7, 4, 7, null, 12, null],
 ]
+const chords = [[0,4,7], [5,9,12], [7,11,14], [0,4,7]]
 
-export function useGameAudio(music: number, sfx: number, rootNote: number, paused: boolean) {
+export function useGameAudio(music: number, sfx: number, rootNote: number, paused: boolean, speaker?: string) {
   const context = useRef<AudioContext | null>(null)
   const volumes = useRef({ music, sfx })
   volumes.current = { music, sfx }
@@ -26,16 +28,27 @@ export function useGameAudio(music: number, sfx: number, rootNote: number, pause
   }, [])
 
   useEffect(() => {
-    window.addEventListener('pointerdown', wake, { once: true })
-    window.addEventListener('keydown', wake, { once: true })
+    window.addEventListener('pointerdown', wake)
+    window.addEventListener('keydown', wake)
     return () => {
       window.removeEventListener('pointerdown', wake)
       window.removeEventListener('keydown', wake)
+      void context.current?.close().catch(() => {})
+      context.current = null
     }
   }, [wake])
 
   useEffect(() => {
-    if (paused) return
+    if (!speaker || paused || !sfx || !context.current) return
+    const audio = context.current
+    const notes = [0, 3, 2, 5, 0].map((offset, index) =>
+      tone(audio, 57 + speaker.length % 7 + offset, .078, sfx * .15, index * .105, 'triangle'))
+    return () => notes.forEach(stop => stop())
+  }, [speaker, paused, sfx])
+
+  useEffect(() => {
+    if (paused || !music) return
+    const sounding = new Set<() => void>()
     const tune = tunes[rootNote % tunes.length] ?? tunes[0]
     const root = 57 + rootNote % 8
     let beat = 0
@@ -44,12 +57,24 @@ export function useGameAudio(music: number, sfx: number, rootNote: number, pause
       const volume = volumes.current.music
       if (!audio || audio.state !== 'running' || volume === 0) return
       const pitch = tune[beat % tune.length]
-      if (pitch !== null) tone(audio, root + pitch, .2, volume * .13, 0, 'triangle')
-      if (beat % 4 === 0) tone(audio, root - 12 + (beat % 16 >= 8 ? 5 : 0), .7, volume * .075, 0, 'sine')
+      const chord = chords[Math.floor(beat / 8) % chords.length]
+      const play = (note: number, length: number, level: number, wave: OscillatorType) => {
+        const stop = tone(audio, root + note, length, volume * level, 0, wave, () => sounding.delete(stop))
+        sounding.add(stop)
+      }
+      if (pitch !== null) {
+        play(pitch, .23, .14, 'triangle')
+        if (beat % 4 === 0) play(pitch + 12, .48, .055, 'sine')
+      }
+      play(chord[[0,1,2,1][beat % 4]] - 12, .16, .026, 'square')
+      if (beat % 4 === 0) play(chord[0] - 24, .65, .09, 'sine')
       beat++
-    }, 262 + (rootNote % 5) * 15)
-    return () => window.clearInterval(timer)
-  }, [rootNote, paused])
+    }, 195 + (rootNote % 5) * 12)
+    return () => {
+      window.clearInterval(timer)
+      sounding.forEach(stop => stop())
+    }
+  }, [rootNote, paused, music])
 
   return useCallback((cue: Cue) => {
     const audio = context.current
@@ -58,7 +83,7 @@ export function useGameAudio(music: number, sfx: number, rootNote: number, pause
   }, [])
 }
 
-function tone(context: AudioContext, midi: number, duration: number, volume: number, delay: number, shape: OscillatorType) {
+function tone(context: AudioContext, midi: number, duration: number, volume: number, delay: number, shape: OscillatorType, done?: () => void) {
   const start = context.currentTime + delay
   const end = start + duration
   const oscillator = context.createOscillator()
@@ -74,5 +99,7 @@ function tone(context: AudioContext, midi: number, duration: number, volume: num
   oscillator.onended = () => {
     oscillator.disconnect()
     gain.disconnect()
+    done?.()
   }
+  return () => oscillator.stop()
 }

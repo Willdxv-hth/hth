@@ -1,11 +1,11 @@
 .accessibility-panel {
-  --access-bg: #101f1b;
-  --access-face: #1b3229;
-  --access-frame: #526653;
+  --access-bg: var(--deep);
+  --access-face: var(--navy);
+  --access-frame: var(--slate);
   --access-dark: #0b1713;
-  --access-cream: #f5e8cc;
-  --access-gold: #e5ba77;
-  --access-cranberry: #743039;
+  --access-cream: var(--snow);
+  --access-gold: var(--gold);
+  --access-cranberry: var(--cranberry);
   color: var(--access-cream);
   container-type: inline-size;
   display: grid;
