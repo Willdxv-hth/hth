@@ -1,4 +1,4 @@
-import { canStep, nextStep } from './navigation'
+import { canStep, nextStep, turnTowards, blocksBuilding } from './navigation'
 import Phaser from 'phaser'
 import type { Entity, Region } from '../data/regions'
 import { buildingArt, entityArt, featureArt, groundArt, pixelCanvas, santaArt, TILE_SIZE, type Direction } from './art'
@@ -6,6 +6,7 @@ import { buildingArt, entityArt, featureArt, groundArt, pixelCanvas, santaArt, T
 export type Position = { x: number; y: number }
 
 export type SceneOptions = {
+  label?: { current: HTMLSpanElement | null }
   target?: Entity
   position?: Position
   onMove?: (x: number, y: number) => void
@@ -42,8 +43,9 @@ export class DeliveryScene extends Phaser.Scene {
   private ambience!: Phaser.GameObjects.Graphics
   private hint!: Phaser.GameObjects.Graphics
   private clock = 0
-  private routeKey = ''
-  private waypoint?: Position
+  private bearing?: number
+  private bump?: Position & { at: number }
+  private landed = false
   private facing: Direction = 'down'
   private location: Position
   private step?: { to: Position; elapsed: number }
@@ -61,7 +63,6 @@ export class DeliveryScene extends Phaser.Scene {
   private readonly celebrations = new Map<Entity, number>()
   private completed = new Set<string>()
   private readonly footprints: (Position & { at: number; facing: Direction })[] = []
-  private readonly interiors = new Set<string>()
   private readonly worldWidth: number
   private readonly worldHeight: number
 
@@ -69,15 +70,9 @@ export class DeliveryScene extends Phaser.Scene {
     super()
     this.worldWidth = Math.max(...region.map.map(row => row.length)) * TILE_SIZE
     this.worldHeight = region.map.length * TILE_SIZE
-    for (const entity of region.entities) {
-      if (!entity.building) continue
-      for (let y = entity.y - 2; y <= entity.y - 1; y++) {
-        for (let x = entity.x - 1; x <= entity.x + 1; x++) this.interiors.add(`${x},${y}`)
-      }
-    }
     const first = options().position
     // Older saves can be on the far side of a newly repaired gate.
-    this.location = first && this.canWalk(first) && nextStep(first, region.spawn, p => this.canWalk(p))
+    this.location = first && this.canWalk(first) && nextStep(first, region.spawn, p => this.canWalk(p), p => this.isTree(p))
       ? first : { ...region.spawn }
     this.lastToken = options().interactToken
   }
@@ -226,26 +221,42 @@ export class DeliveryScene extends Phaser.Scene {
     }
     this.clock += Math.min(delta, 50)
     if (!options.title) this.move(Math.min(delta, 50))
-    if (options.intro && !options.reducedMotion && this.clock < 800 && !this.step) {
+    if (this.step) this.landed = true
+    if (options.intro && !this.landed && !options.reducedMotion && this.clock < 800) {
       const phase = this.clock / 800
       const lift = phase < .75 ? 62 * (1 - (phase / .75) ** 2) : 5 * Math.sin((phase - .75) * Math.PI * 4)
       this.santa.y -= Math.round(lift)
       this.santa.setDepth(this.worldHeight + 2)
     }
-    this.showInteractions()
+    this.showInteractions(delta)
+    const label = options.label?.current
+    if (label?.textContent) {
+      // Anchor to the rendered sprite even when the camera stops at a map edge.
+      const camera = this.cameras.main
+      const x = (this.santa.x - camera.scrollX - camera.width / 2) * camera.zoom / camera.width + .5
+      const y = (this.santa.y - camera.scrollY - camera.height / 2) * camera.zoom / camera.height + .5
+      const margin = label.offsetWidth / 2 + 3
+      label.style.left = 'clamp(' + margin + 'px,' + (100 * x) + '%,calc(100% - ' + margin + 'px))'
+      label.style.top = (100 * y) + '%'
+      label.classList.toggle('above', y > .72 || Boolean(options.target && options.target.y > this.location.y && y > .46))
+    }
     this.paintAmbience()
   }
 
   private centerCamera() {
     const camera = this.cameras.main
     const title = this.options().title
-    const preferredX = title ? this.worldWidth / 2 : this.santa.x
-    const preferredY = title ? this.santa.y - 35 : this.santa.y - 8
+    const preferredX = title ? this.worldWidth / 2 : this.step ? this.santa.x : toPixel(this.location.x)
+    const preferredY = title ? this.santa.y - 35 : this.step ? this.santa.y - 8 : toPixel(this.location.y) - 3
     camera.centerOn(Math.round(preferredX), Math.round(preferredY))
   }
 
+  private isTree(p: Position) {
+    return 'Ttp*'.includes(this.region.map[p.y]?.[p.x]) && !blocksBuilding(this.region.entities, p)
+  }
+
   private canWalk(point: Position) {
-    return !isSolid(this.region.map[point.y]?.[point.x], this.options().gateOpen) && !this.interiors.has(`${point.x},${point.y}`)
+    return !isSolid(this.region.map[point.y]?.[point.x], this.options().gateOpen) && !blocksBuilding(this.region.entities, point)
   }
 
   private move(delta: number) {
@@ -260,12 +271,21 @@ export class DeliveryScene extends Phaser.Scene {
         const dy = Number(keys.includes('down')) - Number(keys.includes('up'))
         const vector = keys.length ? {x:dx,y:dy} : vectors[direction]
         const to = { x:this.location.x+vector.x, y:this.location.y+vector.y }
-        if ((vector.x || vector.y) && canStep(this.location, to, p=>this.canWalk(p))) {
+        if ((vector.x || vector.y) && canStep(this.location, to, p => this.canWalk(p),
+          p => this.isTree(p))) {
           this.step = { to, elapsed: 0 }
+          this.bump = undefined
+        } else if (!this.bump || this.clock - this.bump.at > 400) {
+          this.bump = { ...vector, at: this.clock }
         }
       }
     }
-    if (!this.step) this.santa.y = toPixel(this.location.y) + 5
+    if (!this.step) {
+      const age = this.bump ? this.clock - this.bump.at : Infinity
+      const recoil = options.reducedMotion || age >= 180 ? 0 : Math.round(3 * Math.sin(age * Math.PI / 90))
+      this.santa.setPosition(toPixel(this.location.x) + recoil * (this.bump?.x ?? 0),
+        toPixel(this.location.y) + 5 + recoil * (this.bump?.y ?? 0))
+    }
     if (this.step) {
       this.step.elapsed += delta
       const diagonal = this.step.to.x !== this.location.x && this.step.to.y !== this.location.y
@@ -311,7 +331,7 @@ export class DeliveryScene extends Phaser.Scene {
     if (entity) this.options().onInteract?.(entity)
   }
 
-  private showInteractions() {
+  private showInteractions(delta: number) {
     const options = this.options()
     for (const gate of this.gates) gate.setVisible(!options.gateOpen)
     const closest = options.title ? null : this.closestEntity()
@@ -322,6 +342,19 @@ export class DeliveryScene extends Phaser.Scene {
     }
     for (const entity of this.region.entities) this.icons.get(entity.id)?.setVisible(this.isAvailable(entity))
     this.hint.clear()
+    if (this.bump && this.clock - this.bump.at < 170) {
+      const x = toPixel(this.location.x) + this.bump.x * 9
+      const y = toPixel(this.location.y) + this.bump.y * 9
+      this.hint.fillStyle(0xfff2b7).fillRect(x-3,y,7,1).fillRect(x,y-3,1,7)
+    }
+    if (options.intro && !options.reducedMotion && !this.landed && this.clock > 580 && this.clock < 1120) {
+      const phase = (this.clock - 580) / 540
+      for (let i = -6; i <= 6; i++) {
+        const x = this.santa.x + Math.round(i * (1 + 3 * phase))
+        const y = this.santa.y - Math.round((6 + (i*i)%9) * Math.sin(phase * Math.PI))
+        this.hint.fillStyle(0xf4fcff, 1 - phase).fillRect(x,y,3,3)
+      }
+    }
     if (options.completedEntityIds) {
       const done = options.completedEntityIds
       for (const entity of this.region.entities) {
@@ -347,6 +380,16 @@ export class DeliveryScene extends Phaser.Scene {
         this.celebrations.delete(entity)
         continue
       }
+      // A resident peeks out of the window and waves as the parcel lands.
+      if (entity.building === 'house') {
+        const wx = toPixel(entity.x) - 12, wy = toPixel(entity.y) - 13
+        this.hint.fillStyle(0xffdf72, .55).fillCircle(wx,wy,8)
+        this.hint.fillStyle(0x42263b).fillRect(wx-4,wy-5,9,10)
+        this.hint.fillStyle(0xffc49a).fillRect(wx-3,wy-2,7,5)
+          .fillRect(wx+5,wy-2-Math.round(Math.sin(age*22)*2),2,3)
+        this.hint.fillStyle(0x271c35).fillRect(wx-2,wy,1,1).fillRect(wx+2,wy,1,1)
+        this.hint.fillStyle(0xd93647).fillRect(wx-3,wy-4,7,2)
+      }
       const x = toPixel(entity.x) + 11, y = toPixel(entity.y) - 36 - Math.round(age * 17)
       this.hint.fillStyle(0xd62f48, 1 - age ** 3).fillRect(x - 4, y - 2, 3, 2).fillRect(x + 1, y - 2, 3, 2)
       for (let j = 0; j < 5; j++) this.hint.fillRect(x - 5 + j, y + j, 10 - j * 2, 1)
@@ -360,18 +403,18 @@ export class DeliveryScene extends Phaser.Scene {
       const { x, y } = options.target
       const mentor = options.target.kind === 'mentor'
       const radius = mentor ? 6 : 9
-      const key = [this.location.x,this.location.y,x,y,options.gateOpen].join('/')
-      if (key !== this.routeKey) {
-        this.routeKey = key
-        this.waypoint = nextStep(this.location, options.target, p=>this.canWalk(p))
-      }
-      if (this.waypoint && this.distance(options.target) > 1) {
-        const dx = this.waypoint.x-this.location.x, dy = this.waypoint.y-this.location.y
-        const d = Math.hypot(dx,dy)
-        const a = dx/d, b = dy/d
-        const near = this.distance(options.target) === 2
-        const px = this.santa.x + Math.round(a*(near ? -17 : 16))
-        const py = this.santa.y - 10 + Math.round(b*(near ? -18 : 17))
+      const tx = toPixel(x), ty = toPixel(y)
+      const height = options.target.building ? 50 : mentor ? 24 : 32
+      const bob = options.reducedMotion ? 0 : Math.round(Math.sin(this.clock / 230) * 2)
+      const topY = Math.max(7, ty - height + bob)
+      this.hint.fillStyle(0x182544).fillTriangle(tx-7,topY-5,tx+7,topY-5,tx,topY+4)
+      this.hint.fillStyle(0xffda56).fillTriangle(tx-5,topY-4,tx+5,topY-4,tx,topY+2)
+      if (this.distance(options.target) > 1) {
+        const angle = Math.atan2(ty + 5 - this.santa.y, tx - this.santa.x)
+        this.bearing = options.reducedMotion ? angle : turnTowards(this.bearing ?? angle, angle, delta)
+        const a = Math.cos(this.bearing), b = Math.sin(this.bearing)
+        const px = this.santa.x + a * 17
+        const py = this.santa.y - 10 + b * 17
         const shape = [[5,0],[-2,-5],[-2,-2],[-6,-2],[-6,2],[-2,2],[-2,5]]
           .map(([u,v])=>new Phaser.Math.Vector2(Math.round(px+a*u-b*v),Math.round(py+b*u+a*v)))
         this.hint.lineStyle(3,0x19203b).strokePoints(shape,true)
@@ -386,7 +429,7 @@ export class DeliveryScene extends Phaser.Scene {
         }
       }
     }
-    if (!closest || this.step || (options.intro && closest.kind !== 'mentor')) return
+    if (closest === options.target || !closest || this.step) return
     const x = toPixel(closest.x)
     const bounce = options.reducedMotion ? 0 : Math.floor((this.clock / 300) % 2)
     const y = toPixel(closest.y) - (closest.building ? 37 : 19) - bounce

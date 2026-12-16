@@ -11,7 +11,7 @@ export function finishRoads(grid: string[][], day: number, entities: Entity[], s
   for (const {x,y,building} of entities) {
     if (!building) continue
     for (let i=x-1; i<=x+1; i++) {
-      for (const j of [y-2,y-1]) indoor.add(key(i,j))
+      indoor.add(key(i,y-1))
       for (const j of [y,y+1]) {
         if (j<size-1 && 'Ttp*^'.includes(grid[j][i])) grid[j][i]='.'
       }
@@ -26,6 +26,8 @@ export function finishRoads(grid: string[][], day: number, entities: Entity[], s
   }
   if(day===4) { grid[1][13]='~'; grid[13][14]='G' }
   if(day===5) barrier(7,1,22,'#')
+  // Keep the eastern shoreline from bypassing the Fjord Marker crossing.
+  if(day===8) barrier(19,29,30,"~")
   if(day===10) {
     barrier(12,26,30,'^')
     for(let y=1;y<=4;y++) grid[y][18]='^'

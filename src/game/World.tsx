@@ -10,6 +10,7 @@ export type { Position } from './scene'
 
 type WorldProps = SceneOptions & {
   region: Region
+  prompt?: string
   className?: string
 }
 
@@ -21,11 +22,12 @@ function renderDimensions(container: HTMLElement) {
   }
 }
 
-export function World({ region, className = '', ...options }: WorldProps) {
+export function World({ region, prompt, className = '', ...options }: WorldProps) {
   const { t, regionText } = useI18n()
   const wrapper = useRef<HTMLDivElement>(null)
-  const currentOptions = useRef(options)
-  currentOptions.current = options
+  const label = useRef<HTMLSpanElement>(null)
+  const currentOptions = useRef<SceneOptions>(options)
+  currentOptions.current = { ...options, label }
 
   useEffect(() => {
     const container = wrapper.current
@@ -71,7 +73,9 @@ export function World({ region, className = '', ...options }: WorldProps) {
       ref={wrapper}
       role="img"
       aria-label={options.title ? t('Santa outside his workshop in the snow') : t('Playable map of {name}', {name:regionText(region).name})}
-    />
+    >
+      <span ref={label} className="field-hint" aria-hidden="true">{prompt}</span>
+    </div>
   )
 }
 
