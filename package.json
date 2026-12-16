@@ -12,10 +12,9 @@
     "test:analytics": "python -m unittest discover -s backend/tests -v"
   },
   "dependencies": {
-    "@fontsource-variable/nunito-sans": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.2.7",
-    "@fontsource/lilita-one": "^5.3.1",
     "@fontsource/noto-sans-devanagari": "^5.3.2",
+    "@fontsource/pixelify-sans": "^5.3.1",
     "phaser": "^3.90.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
