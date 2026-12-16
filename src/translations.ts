@@ -2,6 +2,15 @@ export type TranslationRow = readonly [uk: string, hi: string, ru: string, fr: s
 
 // English source messages are keys. Rows stay in Ukrainian, Hindi, Russian, French order.
 export const translations: Record<string, TranslationRow> = {
+  '25 presents, three houses. Let’s start with just one. Follow the gold marker to Snowdrop Cottage.': [
+    '25 подарунків, три будинки. Почнімо з одного. Іди за золотою позначкою до котеджу.',
+    '25 उपहार, तीन घर। पहले एक घर चलते हैं। सुनहरे निशान के पीछे कॉटेज तक जाएँ।',
+    '25 подарков, три дома. Начнём с одного. Иди за золотой меткой к коттеджу.',
+    '25 cadeaux, trois maisons. Commençons par une seule. Suis le repère doré jusqu’au chalet.',
+  ],
+  'Show full message': ['Показати все', 'पूरा संदेश दिखाएँ', 'Показать всё', 'Tout afficher'],
+  'Follow the gold marker.': ['Іди за золотою позначкою.', 'सुनहरे निशान का अनुसरण करें।', 'Иди за золотой меткой.', 'Suis le repère doré.'],
+  'Talk to Bernard': ['Поговорити з Бернардом', 'बर्नार्ड से बात करें', 'Поговорить с Бернардом', 'Parler à Bernard'],
   'Help unload': ['Розвантажити','सामान उतारें','Разгрузить','Décharger'],
   'Compare upgrades': ['Порівняти поліпшення','सुधारों की तुलना करें','Сравнить улучшения','Comparer les améliorations'],
   'Stay nearby. Press E, Space or tap to help unload.': ['Будь поруч. Допоможи розвантажити клавішею E, пробілом або дотиком.','पास रहें। उतारने के लिए E, स्पेस दबाएँ या टैप करें।','Будь рядом. Помоги разгрузить клавишей E, пробелом или касанием.','Reste à côté. Appuie sur E, espace ou touche l’écran pour décharger.'],

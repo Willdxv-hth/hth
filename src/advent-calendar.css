@@ -338,3 +338,23 @@
   .advent-book .advent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .advent-region { font-size: 16px; }
 }
+
+.day-postcard {
+  display:grid; grid-template-columns:minmax(0, 1fr) minmax(0,1fr);
+  gap:clamp(12px,2vw,28px); align-items:center; padding:14px;
+  color:#172345; background:#fff3d3; border:4px double #ad7339;
+  box-shadow:inset 0 0 0 3px #f9d493;
+}
+.day-postcard img { width:100%; max-width:44dvh; justify-self:center; border:3px solid #263856; image-rendering:pixelated }
+.day-postcard .eyebrow,.day-postcard h3 { color:#8b243b }
+.day-postcard h3 { font-size:clamp(19px,2vw,29px); line-height:1.1; margin-top:7px }
+.day-postcard p { margin-block:12px; line-height:1.4 }
+.day-postcard .btn { width:100%; margin-top:6px }
+@keyframes unfold { from { opacity:.4; transform:perspective(700px) rotateX(-14deg) scale(.94) } }
+@media (prefers-reduced-motion:no-preference) {
+  .day-postcard[data-reduced-motion="false"] { animation:unfold .32s ease-out }
+}
+@media (max-width:600px) {
+  .day-postcard { grid-template-columns:1fr }
+  .day-postcard img { max-width:170px; justify-self:center }
+}

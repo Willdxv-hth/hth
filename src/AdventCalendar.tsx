@@ -1,3 +1,4 @@
+import { postcard } from './game/postcard'
 import { dayBenefit } from './state/dayGuide'
 import { useEffect, useRef, useState } from 'react'
 import { Icon, Landscape } from './art'
@@ -22,6 +23,14 @@ type AdventCalendarProps = {
 }
 
 export function AdventCalendar({ save, travel, clock, reducedMotion, onDoorOpen }: AdventCalendarProps) {
+  const [preview, setPreview] = useState<{day:number; image:string} | null>(null)
+  const previous = useRef<number | null>(null)
+  const board = useRef<HTMLDivElement | null>(null)
+  const confirm = useRef<HTMLButtonElement | null>(null)
+  useEffect(() => {
+    if (preview) confirm.current?.focus()
+    else if (previous.current) board.current?.querySelector<HTMLButtonElement>('[data-day="' + previous.current + '"]')?.focus()
+  }, [preview])
   const [opening, setOpening] = useState<number | null>(null)
   const pending = useRef<{ day: number; timeout: number } | null>(null)
   const { t, regionText, format, locale } = useI18n()
@@ -38,7 +47,7 @@ export function AdventCalendar({ save, travel, clock, reducedMotion, onDoorOpen 
     window.clearTimeout(pending.current.timeout)
     pending.current = null
     setOpening(null)
-    travel(day)
+    setPreview({day, image:postcard(regions[day - 1])})
   }
 
   function activate(day: number, state: DoorState) {
@@ -46,14 +55,29 @@ export function AdventCalendar({ save, travel, clock, reducedMotion, onDoorOpen 
     const motionOff = reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches
     onDoorOpen?.()
     if (state !== 'available' || motionOff) {
-      travel(day)
+      setPreview({day, image:postcard(regions[day - 1])})
       return
     }
     setOpening(day)
     pending.current = { day, timeout: window.setTimeout(() => finishOpening(day), 760) }
   }
 
-  return <div className="advent-book" data-reduced-motion={Boolean(reducedMotion)}>
+  if (preview && preview.day <= available) {
+    const { day, image } = preview
+    const { name, objective } = regionText(regions[day - 1])
+    return <section className="day-postcard" data-reduced-motion={Boolean(reducedMotion)}>
+      <img src={image} alt={t('Region map') + ' · ' + name}/>
+      <div>
+        <span className="eyebrow">★ {t('Day {day}', {day})} · {dates.format(Date.UTC(2026,11,day))}</span>
+        <h3>{name}</h3>
+        <p>{objective}</p>
+        <p><strong>{t('On completion')}</strong> · {dayBenefit(day, t)}</p>
+        <button className="btn btn-primary" ref={confirm} onClick={() => travel(day)}>{t('Travel to {name}', {name})} →</button>
+        <button className="btn" onClick={() => setPreview(null)}>← {t('Advent calendar')}</button>
+      </div>
+    </section>
+  }
+  return <div ref={board} className="advent-book" data-reduced-motion={Boolean(reducedMotion)}>
     <div className="advent-summary">
       <span className="advent-edition"><Icon name={save.mode === 'demo' ? 'sleigh' : 'snow'} size={17}/>{t(save.mode === 'demo' ? 'Demonstration save' : 'Authentic Advent · Europe/London')}</span>
       <span className="advent-available">{t('{count} of 25 doors available', { count: format(available) })}</span>
@@ -82,7 +106,7 @@ export function AdventCalendar({ save, travel, clock, reducedMotion, onDoorOpen 
             data-day={day} data-hinge={day % 2 === 0 ? 'right' : 'left'}
             aria-label={locked ? label : label+' · '+dayBenefit(day,t)} aria-busy={active || undefined}
             title={locked ? t('Opens {date}', { date }) : t(shuttered ? 'Open {name}' : 'Travel to {name}', { name })}
-            onClick={() => activate(day, state)}>
+            onClick={() => { previous.current = day; activate(day, state) }}>
             <span className="advent-window" aria-hidden="true">
               <span className="advent-reveal">
                 {!locked && <Landscape region={region}/>}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { regions } from './data/regions'
 import { buildingArt, entityArt, featureArt, santaArt } from './game/art'
 import { useI18n } from './i18n'
@@ -30,12 +30,25 @@ export function CottageRoute({ save }: { save: GameSave }) {
 export function CrookedTree({ finish }: { finish: () => void }) {
   const { t } = useI18n()
   const [offset, setOffset] = useState(-2)
+  useEffect(() => {
+    function adjust(event: KeyboardEvent) {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault()
+        setOffset(value => Math.max(-2, Math.min(2, value + (event.key === 'ArrowRight' ? 1 : -1))))
+      } else if (event.key === 'Enter' && !offset && !event.repeat) {
+        event.preventDefault()
+        finish()
+      }
+    }
+    window.addEventListener('keydown', adjust)
+    return () => window.removeEventListener('keydown', adjust)
+  }, [offset, finish])
   const tree = useMemo(() => featureArt('*', regions[0], offset * 3).toDataURL(), [offset])
   return <div className="tree-puzzle">
     <img src={tree} width="96" alt=""/>
     <p role="status">{t(offset < 0 ? 'Star left of centre' : offset > 0 ? 'Star right of centre' : 'Star centred!')}</p>
     <button className="btn" disabled={offset === -2} onClick={() => setOffset(offset - 1)}>← {t('Left')}</button>
-    <button className="btn btn-primary" disabled={offset !== 0} onClick={finish}>{t('Tie the star')}</button>
+    <button className="btn btn-primary" disabled={offset !== 0} onClick={finish}>Enter · {t('Tie the star')}</button>
     <button className="btn" disabled={offset === 2} onClick={() => setOffset(offset + 1)}>{t('Right')} →</button>
   </div>
 }

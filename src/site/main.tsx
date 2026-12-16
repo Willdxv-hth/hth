@@ -14,7 +14,7 @@ const play = root + 'play/'
 const support = root + 'support/'
 
 function Logo() {
-  return <a href={root} className="logo" aria-label="Santadventure home">
+  return <a href="https://santadventure.org/" className="logo" aria-label="Santadventure home">
     <img src={root + 'santa.svg'} alt="" width="52" height="52"/>
     <span>Sant<span>adventure</span></span>
   </a>

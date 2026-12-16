@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { Bernard } from './Bernard'
 import { CottageRoute, CrookedTree } from './FirstRoute'
 import { dayBenefit } from './state/dayGuide'
 import { maxLevel } from './simulation/config'
@@ -96,8 +97,13 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
   const { t, format, locale, language, regionText, entityText, noticeText } = useI18n()
   const frame = useRef<HTMLDivElement>(null)
   const display = useFullscreen(frame)
-  const [initial] = useState(() => practice ? { save: newSave('demo'), note: '' }
-    : resume ? { save: resume, note: '' } : initialSession())
+  const [initial] = useState(() => {
+    if (!practice) return resume ? { save: resume, note: '' } : initialSession()
+    // A short practice unload uses the regular timer without changing either saved adventure.
+    const save = newSave('demo')
+    save.upgrades.handling = 1
+    return { save, note: '' }
+  })
   const [save, setSave] = useState(initial.save)
   const [settings, setSettings] = useState(loadSettings)
   const [panel, setPanel] = useState<Panel | null>(null)
@@ -127,11 +133,39 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
   }, save, worldEpoch, practice)
   const goal = practice ? tutorial(save, lesson, count => t('Deliver {count} at Snowdrop Cottage', {count})) : objective(save, item => entityText(item).name, calendarClock)
   const target = goal.target
-  const firstLesson = practice && !lesson.moved
+  const [arrival, setArrival] = useState(practice)
+  const [receipt, setReceipt] = useState(false)
+  const previousOrder = useRef(save.pending)
   const requiredTask = save.day >= 3 && save.day < 25
   const titleRegion = regions[0]
   const cue = useGameAudio(settings.music, settings.sfx, menu ? 0 : region.note, paused,
     entity?.kind === 'mentor' ? entity.name : undefined)
+
+  // Only announce a fulfilled order. Leaving a doorstep also clears pending.
+  useEffect(() => {
+    const order = previousOrder.current
+    previousOrder.current = save.pending
+    if (!order || save.pending || order.day !== save.day) return
+    const stop = region.entities.find(item => item.id === order.id)
+    if (!stop || progress.delivered[order.id] !== stop.demand) return
+    setReceipt(true)
+    cue('quest')
+  }, [save.pending, save.day, region, progress.delivered, cue])
+  useEffect(() => {
+    if (!receipt) return
+    const timer = window.setTimeout(() => setReceipt(false), 1550)
+    return () => window.clearTimeout(timer)
+  }, [receipt])
+  useEffect(() => {
+    if (!practice || target || panel || entity || menu) return
+    function complete(event: KeyboardEvent) {
+      if (event.key !== 'Enter' || event.repeat || (event.target as HTMLElement).closest('button,a')) return
+      event.preventDefault()
+      finish(true)
+    }
+    window.addEventListener('keydown', complete)
+    return () => window.removeEventListener('keydown', complete)
+  }, [practice, target, panel, entity, menu, finish])
 
   const dispatch = useCallback((action: Action) => {
     setSave(current => gameReducer(current, action))
@@ -210,6 +244,17 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
     if (target.id === recentStop.current.id && performance.now() < recentStop.current.until &&
       progress.delivered[target.id] === target.demand) return
     if (practice && (!lesson.moved || (target.kind !== 'mentor' && target.id !== goal.target?.id))) return
+    setReceipt(false)
+    if (practice && target.kind === 'delivery') {
+      dispatch({ type:'deliver', id:target.id })
+      cue('deliver')
+      return
+    }
+    if (practice && target.kind === 'workshop') {
+      dispatch({ type:'refill' })
+      cue('purchase')
+      return
+    }
     if (practice && !lesson.greeted && target.kind === 'mentor') setLesson(prev => ({ ...prev, greeted: true }))
     if (target.kind === 'delivery') dispatch({ type:'interact', id:target.id })
     setDirection(null)
@@ -240,6 +285,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
 
   function travel(day: number) {
     if (day > calendarDay(save)) return
+    setArrival(false)
     dispatch({type:'travel', day})
     setNearby(null)
     setBanner('')
@@ -252,6 +298,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
     storeSave(latest.current)
     storeSave(next)
     try { localStorage.setItem('santa-active-mode', next.mode) } catch { /* The current session can still be played. */ }
+    setArrival(next.mode === 'demo' && next.day === 1 && !next.delivered)
     setSave(next)
     setSeenReport(next.finale.complete)
     setNearby(null)
@@ -332,9 +379,16 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
   const missionTitle = region.day === 1 ? t('The First Delivery') : regionCopy.name
   const firstReward = !practice && save.day === 1 && !regional.hub && !save.pending &&
     objectives.some(item => progress.delivered[item.id] === item.demand && regional.delivered === item.demand) && !save.upgrades.capacity
+  const atTarget = target && nearby?.id === target.id
+  const action = target?.kind === 'mentor' ? 'Talk to Bernard' : target?.kind === 'delivery' ? 'Deliver presents'
+    : target?.kind === 'workshop' ? 'Refill sleigh' : 'Fix the crooked tree'
+  const prompt = save.pending ? t('Help unload') + ' · ' + save.pending.remaining
+    : receipt ? '✓ ' + t('Delivery complete') : !practice ? ''
+    : !target ? 'Enter · ' + t('Finish Tutorial') : !lesson.moved ? t('Move with WASD, arrows or D-pad')
+    : atTarget ? 'E · ' + t(action) : t(goal.text, goal.values)
   const feedback = practice ? (!target ? 'Finish orders to build automatic hubs. Upgrade in Workshop and travel via Calendar.'
     : !lesson.moved ? 'Day 1 · Bernard needs help with 25 presents. Earn candy canes for upgrades. This run is practice.'
-    : save.pending ? 'Stay nearby. Press E, Space or tap to help unload.' : save.delivered ? save.notice : 'Follow the gold marker. Press E, Space or tap beside it.') : banner || save.notice
+    : save.pending ? 'Stay nearby. Press E, Space or tap to help unload.' : receipt ? save.notice : 'Follow the gold marker.') : banner || save.notice
   const showingPanel = Boolean(panel || entity)
   // Remember the trigger before React makes the cabinet controls inert.
   const lastControl = useRef<HTMLElement | null>(null)
@@ -387,9 +441,9 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
       if (!showingPanel) lastControl.current = event.target
     }} className={`cabinet ${display.expanded ? 'cabinet-expanded' : ''}`} aria-label={t('Game display')}>
       <header className="cabinet-head" inert={showingPanel || undefined}>
-        <button type="button" className="brand" onClick={practice ? () => open('pause') : menu ? play : showMenu} aria-label={t('Game menu')}>
+        <a className="brand" href="https://santadventure.org/" aria-label={t('Exit to website')}>
           <Badge/><span><strong>Santadventure</strong><small>{t('Santa’s 25 Days of Christmas')}</small></span>
-        </button>
+        </a>
         <div className="cabinet-tools">
           <button className="frame-key reset-key" onClick={() => open('reset')}>{t('Reset Game')}</button>
           <button className="frame-key" aria-label={t('Accessibility')} title={t('Accessibility')} onClick={() => open('settings')}><Icon name="accessibility" size={18}/></button>
@@ -431,7 +485,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
                 </section>
               </div>
             </> : <>
-              <World key={`${save.mode}-${save.day}-${worldEpoch}`} region={region} position={save.position} intro={firstLesson}
+              <World key={`${save.mode}-${save.day}-${worldEpoch}`} region={region} position={save.position} intro={arrival} prompt={prompt}
                 onMove={onMove} onInteract={interact} onNearby={setNearby} direction={direction} interactToken={interactToken}
                 paused={paused || showingPanel || timeLocked} reducedMotion={settings.reducedMotion} gateOpen={regional.questDone} completedEntityIds={completedIds} target={target}/>
               {!timeLocked && <>
@@ -459,15 +513,17 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
           </div>
 
           {entity && <Modal compact title={entityText(entity).name} kicker={entity.kind === 'quest' && !practice ? t(requiredTask ? 'Required task' : 'Optional') : entity.kind === 'mentor' ? t('A local guide') : regionCopy.name} onClose={() => setEntity(null)}>
-            <EntityDetails entity={entity} save={save} apply={action => {
+            {entity.kind === 'mentor' && save.day === 1
+              ? <Bernard reduced={settings.reducedMotion} close={() => setEntity(null)}/>
+              : <EntityDetails entity={entity} save={save} apply={action => {
               apply(action)
               if (action.type === 'refill') setEntity(null)
-            }} practice={practice} close={() => setEntity(null)} open={open}/>
+            }} practice={practice} close={() => setEntity(null)} open={open}/>}
           </Modal>}
 
           {panel && <Modal key={panel} title={t(panelNames[panel])}
             wide={['calendar','workshop','network','journal','mission','finale','report','settings'].includes(panel)} onClose={() => setPanel(null)}>
-            {panel === 'calendar' && <AdventCalendar save={save} travel={travel} reducedMotion={settings.reducedMotion} clock={calendarClock}/>}
+            {panel === 'calendar' && <AdventCalendar save={save} travel={travel} reducedMotion={settings.reducedMotion} clock={calendarClock} onDoorOpen={() => cue('open')}/>}
             {panel === 'workshop' && <Workshop save={save} dispatch={apply}/>}
             {panel === 'network' && <Network save={save} dispatch={apply} travel={travel}/>}
             {panel === 'mission' && <div className="mission-layout">{mission}</div>}
