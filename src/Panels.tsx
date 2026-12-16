@@ -59,10 +59,25 @@ export function Modal({ title, kicker, children, onClose, wide, compact }: {
 export function Workshop({ save, dispatch }: PanelProps) {
   const { t, format: number } = useI18n()
   const current = transport(save)
+  const global = stats(save)
+  const route = regionStats(save, save.day)
+  const upgrades = upgradeOptions(save)
+  const capacity = upgrades.find(o => o.key === 'capacity')!
+  const crew = upgrades.find(o => o.key === 'handling')!
+  const remaining = route.required - route.delivered
+  // Put the two manual upgrades next to the trip and unloading comparisons.
+  const choices = global.hubCount ? upgrades : [capacity, crew, ...upgrades.filter(o => o !== capacity && o !== crew)]
   return <>
     <div className="panel-intro"><p><strong>{t(current.name)}</strong> <span className="text-dim">/</span> {t('{count} presents per load', {count:stats(save).capacity})}</p><span className="currency"><Icon name="cane"/>{number(save.candy)} {t('Candy Canes')}</span></div>
+    <div className="route-advice">
+      {global.hubCount > 0 ? <b>{t('Bottleneck')} · {t(global.bottleneck)}</b> : <>
+        {remaining > 0 && !capacity.locked && <p>{t('Sleigh compartments')} · {t('Loads for {count} presents', {count:remaining})} · {Math.ceil(remaining / capacity.current)} → {Math.ceil(remaining / capacity.next)}</p>}
+        {!crew.locked && <p>{t('Elf delivery crew')} · {t('Time for 10 presents')} · {Math.ceil(10 / crew.current)}s → {Math.ceil(10 / crew.next)}s</p>}
+        <p>{t('Build delivery hub')} · {route.hubCost} {t('Candy Canes')} · {t('Elves run this route while you travel.')}</p>
+      </>}
+    </div>
     <div className="upgrade-grid">
-      {upgradeOptions(save).map(option => <article key={option.key} className="upgrade-card">
+      {choices.map(option => <article key={option.key} className="upgrade-card">
         <header><Icon name={option.key.includes('transport') ? 'sleigh' : 'hammer'}/><span className="eyebrow">{option.equipped ? t('Equipped') : t('Level {level}', {level:option.level})}</span></header>
         <h3>{t(option.title)}</h3><p>{t(option.description)}</p>
         <p className="upgrade-benefit">{number(option.current, 2)} <Icon name="arrow" size={14}/> {number(option.next, 2)} {t(option.unit)}</p>
@@ -172,6 +187,7 @@ export function Demo({ save, dispatch, start }: PanelProps & { start: (profile?:
     <div className="demo-grid">
       {([
         ['early', 'Early Game', 'Days 1–3 · Manual deliveries and your first hub'],
+        ['handover', 'Elf takeover', 'Day 1 · Put Snowdrop Cottage on an automatic route'],
         ['mid', 'Mid Game', 'Days 10–15 · A growing distribution network'],
         ['late', 'Late Game', 'Days 20–25 · Advanced transportation'],
         ['finale', 'Finale', 'Day 25 · A network ready for Christmas'],

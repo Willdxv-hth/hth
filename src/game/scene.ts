@@ -138,7 +138,10 @@ export class DeliveryScene extends Phaser.Scene {
           this.fireplaces.push({ x: X + (entity.building === 'house' ? 11 : 14), y: Y - 45 })
         }
       } else {
-        this.textures.addCanvas(key, entityArt(entity.kind, this.region.day >= 3 && this.region.day < 25))
+        if (this.region.day === 1 && entity.kind === 'quest') {
+          this.textures.addCanvas('tree-fixed', featureArt('*', landscape))
+          this.textures.addCanvas(key, featureArt('*', landscape, -6))
+        } else this.textures.addCanvas(key, entityArt(entity.kind, this.region.day >= 3 && this.region.day < 25))
       }
       const sprite = this.add.image(X, Y + 5, key).setOrigin(0.5, 1).setDepth(Y - 1)
       this.icons.set(entity.id, sprite)
@@ -158,7 +161,7 @@ export class DeliveryScene extends Phaser.Scene {
     }
     this.scale.on('resize', resize)
     resize()
-    this.santa.setDepth(toPixel(this.location.y) + 1)
+    this.santa.setDepth(this.worldHeight + 2)
     const inputKey = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase()
       return !/^[a-z ]$/.test(key) && /^Key[A-Z]$/.test(event.code) ? event.code.slice(3).toLowerCase() : key
@@ -281,7 +284,7 @@ export class DeliveryScene extends Phaser.Scene {
       }
     }
     const frame = this.step && !options.reducedMotion ? 1 + (Math.floor(this.clock / 110) % 2) : 0
-    this.santa.setTexture(`santa-${this.facing}-${frame}`).setDepth(this.santa.y - 4)
+    this.santa.setTexture(`santa-${this.facing}-${frame}`).setDepth(this.worldHeight + 2)
     this.centerCamera()
   }
 
@@ -322,6 +325,9 @@ export class DeliveryScene extends Phaser.Scene {
     if (options.completedEntityIds) {
       const done = options.completedEntityIds
       for (const entity of this.region.entities) {
+        if (this.region.day === 1 && entity.kind === 'quest' && done.includes(entity.id)) {
+          this.icons.get(entity.id)?.setTexture('tree-fixed')
+        }
         if (entity.kind !== 'delivery' || !done.includes(entity.id)) continue
         if (!this.completed.has(entity.id)) {
           this.completed.add(entity.id)

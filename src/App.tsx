@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { CottageRoute, CrookedTree } from './FirstRoute'
 import { dayBenefit } from './state/dayGuide'
 import { maxLevel } from './simulation/config'
 import { objective, tutorial } from './state/guide'
@@ -16,7 +17,7 @@ import {
   Collection, Demo, Finale, Modal, Network, Report, Workshop,
 } from './Panels'
 import {
-  calendarDay, gameReducer, getProgress, newSave, regionStats, stats,
+  calendarDay, finaleStatus, gameReducer, getProgress, newSave, regionStats, stats,
   type Action, type DemoProfile, type GameSave, type Mode,
 } from './state/gameState'
 import { exportSave, importSave, loadSave, loadSettings, storeSave, storeSettings, type Settings } from './state/saveManager'
@@ -195,14 +196,27 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
     dispatch({ type:'move', x, y })
     if (practice) setLesson(prev => prev.moved ? prev : { ...prev, moved: true })
   }, [dispatch, practice])
+  // A final tap can land just after the timer finishes the order. Keep the receipt visible.
+  const recentStop = useRef({ id: '', until: 0 })
+  useEffect(() => {
+    const order = save.pending
+    if (order) return () => { recentStop.current = { id: order.id, until: performance.now() + 500 } }
+  }, [save.pending?.id])
   const interact = useCallback((target: Entity) => {
-    if (practice && (!lesson.moved || save.pending || (target.kind !== 'mentor' && target.id !== goal.target?.id))) return
+    if (save.pending) {
+      dispatch({ type:'assist' })
+      return
+    }
+    if (target.id === recentStop.current.id && performance.now() < recentStop.current.until &&
+      progress.delivered[target.id] === target.demand) return
+    if (practice && (!lesson.moved || (target.kind !== 'mentor' && target.id !== goal.target?.id))) return
     if (practice && !lesson.greeted && target.kind === 'mentor') setLesson(prev => ({ ...prev, greeted: true }))
     if (target.kind === 'delivery') dispatch({ type:'interact', id:target.id })
     setDirection(null)
+    lastControl.current = map.current
     setEntity(target)
     if (target.kind !== 'mentor') cue('select')
-  }, [dispatch, cue, practice, goal.target, lesson.greeted, lesson.moved, save.pending])
+  }, [dispatch, cue, practice, goal.target, lesson.greeted, lesson.moved, save.pending, progress.delivered])
 
   function play() {
     setMenu(false)
@@ -244,6 +258,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
     setWorldEpoch(value => value + 1)
     setBanner(note)
     play()
+    if (next.day === 25 && !next.finale.complete) setPanel('finale')
   }
 
   function switchMode(mode: Mode) {
@@ -281,6 +296,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
 
   function apply(action: Action) {
     dispatch(action)
+    if (action.type === 'deliver' || action.type === 'refill') setBanner('')
     if (action.type === 'deliver') cue('deliver')
     else if (['buy', 'upgradeHub', 'buildHub', 'resolve'].includes(action.type)) cue('purchase')
     else if (action.type === 'interact' || action.type === 'launch') cue('quest')
@@ -300,16 +316,25 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
     ...objectives.filter(item => (progress.delivered[item.id] ?? 0) >= (item.demand ?? 0)).map(item => item.id),
     ...progress.quests, ...progress.collectibles, ...(regional.hub ? ['hub'] : []),
   ]
+  const map = useRef<HTMLDivElement>(null)
+  const flight = save.day === 25 ? finaleStatus(save) : null
+  const missionPanel = practice ? 'help' : flight ? flight.complete ? 'report' : 'finale' : 'mission'
+  const missionLabel = practice ? 'Tutorial help' : flight ? panelNames[missionPanel] : 'View mission'
+  const meter = flight ?? { delivered: regional.delivered, target: regional.required }
+  const compact = new Intl.NumberFormat(locale, { notation:'compact', maximumFractionDigits:1 })
+  const count = (n: number, precision = 0) => n >= 1000 ? compact.format(n) : format(n, precision)
   const hud = [
-    { icon:'gift', label:'Presents', value:format(save.cargo), detail:` / ${format(global.capacity)}`, tone:'red' },
-    { icon:'cane', label:'Candy Canes', value:format(save.candy), tone:'red' },
-    { icon:'sleigh', label:'Total Delivered', value:format(save.delivered), tone:'green' },
-    { icon:'bolt', label:'Delivery Rate', value:format(save.rate, 1), detail:' /s', tone:'gold' },
+    { icon:'gift', label:'Presents', exact:format(save.cargo), value:count(save.cargo), detail:` / ${count(global.capacity)}`, tone:'red' },
+    { icon:'cane', label:'Candy Canes', exact:format(save.candy), value:count(save.candy), tone:'red' },
+    { icon:'sleigh', label:'Total Delivered', exact:format(save.delivered), value:count(save.delivered), tone:'green' },
+    { icon:'bolt', label:'Delivery Rate', exact:format(save.rate, 1), value:count(save.rate, 1), detail:' /s', tone:'gold' },
   ] as const
   const missionTitle = region.day === 1 ? t('The First Delivery') : regionCopy.name
+  const firstReward = !practice && save.day === 1 && !regional.hub && !save.pending &&
+    objectives.some(item => progress.delivered[item.id] === item.demand && regional.delivered === item.demand) && !save.upgrades.capacity
   const feedback = practice ? (!target ? 'Finish orders to build automatic hubs. Upgrade in Workshop and travel via Calendar.'
     : !lesson.moved ? 'Day 1 · Bernard needs help with 25 presents. Earn candy canes for upgrades. This run is practice.'
-    : save.pending ? 'Stay here until unloading finishes.' : 'Follow the gold marker. Press E, Space or tap beside it.') : banner || save.notice
+    : save.pending ? 'Stay nearby. Press E, Space or tap to help unload.' : save.delivered ? save.notice : 'Follow the gold marker. Press E, Space or tap beside it.') : banner || save.notice
   const showingPanel = Boolean(panel || entity)
   // Remember the trigger before React makes the cabinet controls inert.
   const lastControl = useRef<HTMLElement | null>(null)
@@ -325,9 +350,13 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
       <header><Icon name="star" size={19}/>{t('Regional objective')}</header>
       <div className="quest-body">
         <h3>{missionTitle}</h3>
-        <p>{regionCopy.objective}</p>
-        <p><b>{t('On completion')}</b> · {dayBenefit(save.day, t)}</p>
-        <p>{t('Finish orders to build automatic hubs. Upgrade in Workshop and travel via Calendar.')}</p>
+        {save.day === 1 && regional.complete && <CottageRoute save={save}/>}
+        {regional.complete && !regional.hub && <button className="btn btn-primary" onClick={() => apply({type:'buildHub',day:save.day})} disabled={save.candy < regional.hubCost}>
+          {t('Build delivery hub')} · {format(regional.hubCost)} <Icon name="cane" size={14}/></button>}
+        {regional.hub > 0 && <div className="hub-state"><Icon name="route" size={14}/> {t('Hub Lv. {level}', {level:format(regional.hub)})} · {format(regional.rate, 1)} /s</div>}
+        {!regional.complete && <p>{regionCopy.objective}</p>}
+        {!regional.complete && <p><b>{t('On completion')}</b> · {dayBenefit(save.day, t)}</p>}
+        {regional.hub === 0 && <p>{t('Finish orders to build automatic hubs. Upgrade in Workshop and travel via Calendar.')}</p>}
         <p>{t('Gold ! marks a required task. Violet stars are optional. Refill under the big gift.')}</p>
         <p><b>{t('Next Objective')}</b> · {t(goal.text, goal.values)}</p>
         {region.entities.filter(e => e.kind === 'quest' || e.kind === 'collectible').map(e =>
@@ -337,9 +366,6 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
         <progress aria-label={t('Regional presents delivered')} max={Math.max(1, regional.required)} value={regional.delivered}/>
         {region.day === 25 && <button className="btn btn-primary" onClick={() => open('finale')}>{t('Christmas Dispatch')} <Icon name="star" size={16}/></button>}
         {save.finale.complete && <button className="btn" onClick={() => open('report')}>{t('Completion report')}</button>}
-        {regional.complete && !regional.hub && <button className="btn btn-primary" onClick={() => apply({type:'buildHub',day:save.day})} disabled={save.candy < regional.hubCost}>
-          {t('Build delivery hub')} · {format(regional.hubCost)} <Icon name="cane" size={14}/></button>}
-        {regional.hub > 0 && <div className="hub-state"><Icon name="route" size={14}/> {t('Hub Lv. {level}', {level:format(regional.hub)})} · {format(regional.rate, 1)} /s</div>}
       </div>
     </section>
     <section className="stops-card">
@@ -381,14 +407,14 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
             <h1>{regionCopy.name}</h1>
           </div>
           <div className="hud" aria-label={t('Delivery statistics')}>
-            {hud.map(item => <div className="hud-stat" key={item.label}>
+            {hud.map(item => <div className="hud-stat" key={item.label} title={item.exact + (item.icon === 'gift' ? ' / ' + format(global.capacity) : '')}>
               <CounterIcon name={item.icon}/><div><span className="eyebrow">{t(item.label)}</span><span className="hud-value">{item.value}{'detail' in item && <small>{item.detail}</small>}</span></div>
             </div>)}
           </div>
         </div>
 
         <div className="map-window">
-          <div className="world-layer" inert={showingPanel || undefined}>
+          <div ref={map} tabIndex={-1} className={menu || timeLocked ? 'world-layer' : 'world-layer playing'} inert={showingPanel || undefined}>
             {menu ? <>
               <World key="title" region={titleRegion} title reducedMotion={settings.reducedMotion}/>
               <div className="title-screen">
@@ -409,25 +435,25 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
                 onMove={onMove} onInteract={interact} onNearby={setNearby} direction={direction} interactToken={interactToken}
                 paused={paused || showingPanel || timeLocked} reducedMotion={settings.reducedMotion} gateOpen={regional.questDone} completedEntityIds={completedIds} target={target}/>
               {!timeLocked && <>
-                <button className="mission-ticket" onClick={() => open(practice ? 'help' : 'mission')} aria-label={t(practice ? 'Tutorial help' : 'View mission')}>
-                  <span className="mission-head"><Icon name="star" size={15}/><span>{practice ? t('Day {day}',{day:1})+' · '+t('Tutorial') : t('Regional objective')}</span><Icon name="arrow" size={13}/></span>
-                  {!practice && <span className="goal-summary">{regionCopy.objective}</span>}
+                <button className="mission-ticket" onClick={() => open(missionPanel)} aria-label={t(missionLabel)}>
+                  <span className="mission-head"><Icon name="star" size={15}/><span>{practice ? t('Day {day}',{day:1})+' · '+t('Tutorial') : t(flight ? 'Christmas Dispatch' : 'Regional objective')}</span><Icon name="arrow" size={13}/></span>
+                  {!practice && <span className="goal-summary">{flight ? t('Christmas delivery') : regionCopy.objective}</span>}
                   {!practice && <span className="next-label">{t('Next Objective')}</span>}
                   <strong aria-live="polite">{t(goal.text, goal.values)}</strong>
-                  {!practice && <span className="mission-meter"><progress aria-label={t('Regional presents delivered')} max={Math.max(1, regional.required)} value={regional.delivered}/><small>{format(regional.delivered)}/{format(regional.required)}</small></span>}
+                  {!practice && <span className="mission-meter"><progress aria-label={t(flight ? 'Christmas delivery' : 'Regional presents delivered')} max={Math.max(1, meter.target)} value={meter.delivered}/><small>{format(meter.delivered)}/{format(meter.target)}</small></span>}
                 </button>
                 <div className="mini-frame"><Minimap target={target} region={region} position={save.position}/><span>{t('Region map')}</span></div>
               </>}
               {timeLocked && <div className="sealed-overlay"><Icon name="lock" size={30}/><h2>{t('The workshop opens on 1 December')}</h2><button className="btn btn-primary" onClick={() => open('demo')}>{t('Play the demo')}</button></div>}
               {!timeLocked && nearby && (!practice || nearby.kind === 'mentor' || target?.id === nearby.id) && !save.pending && <button className="map-interact" onClick={() => setInteractToken(token => token + 1)}><kbd>E</kbd> {entityText(nearby).name}</button>}
-              {!timeLocked && save.pending && <span className="map-interact pending"><Icon name="gift" size={15}/>{t('Delivery in progress')}</span>}
+              {!timeLocked && save.pending && <button className="map-interact" onClick={() => dispatch({type:'assist'})}><kbd>E</kbd> {t('Help unload')} · {save.pending.remaining}</button>}
               {!timeLocked && <div className="touch-controls" aria-label={t('Touch controls')}>
                 <div className="dpad">
                   {(['up','left','down','right'] as const).map((name, index) => <button type="button" key={name} className={`dpad-${name}`} aria-label={t(`Move ${name}`)}
                     onPointerDown={event => dpadStart(event, name)} onPointerUp={() => setDirection(null)} onPointerCancel={() => setDirection(null)}
                     onLostPointerCapture={() => setDirection(null)}>{['▲','◀','▼','▶'][index]}</button>)}
                 </div>
-                <button type="button" className="touch-interact" aria-label={t('Interact')} onClick={() => setInteractToken(token => token + 1)}><kbd>E</kbd> {t('Interact')}</button>
+                <button type="button" className="touch-interact" aria-label={t('Interact')} data-nearby={nearby?.id} onClick={() => setInteractToken(token => token + 1)}><kbd>E</kbd> {save.pending ? t('Help unload') + ' · ' + save.pending.remaining : nearby && (!practice || target?.id === nearby.id || nearby.kind === 'mentor') ? entityText(nearby).name : t('Interact')}</button>
               </div>}
             </>}
           </div>
@@ -435,7 +461,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
           {entity && <Modal compact title={entityText(entity).name} kicker={entity.kind === 'quest' && !practice ? t(requiredTask ? 'Required task' : 'Optional') : entity.kind === 'mentor' ? t('A local guide') : regionCopy.name} onClose={() => setEntity(null)}>
             <EntityDetails entity={entity} save={save} apply={action => {
               apply(action)
-              if (practice && action.type === 'refill') setEntity(null)
+              if (action.type === 'refill') setEntity(null)
             }} practice={practice} close={() => setEntity(null)} open={open}/>
           </Modal>}
 
@@ -449,7 +475,10 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
             {panel === 'finale' && <Finale save={save} dispatch={apply}/>}
             {panel === 'report' && <Report save={save}/>}
             {panel === 'demo' && <>
-              <Demo save={save} dispatch={apply} start={(profile?: DemoProfile) => activate(newSave('demo',profile))}/>
+              <Demo save={save} dispatch={apply} start={(profile?: DemoProfile) => {
+                activate(newSave('demo',profile))
+                if (profile === 'handover') setPanel('mission')
+              }}/>
               <div className="panel-buttons"><button className="btn" onClick={() => switchMode('authentic')}>{t('Authentic Adventure')}</button><button className="btn" onClick={() => switchMode('demo')}>{t('Continue Demo')}</button></div>
             </>}
             {panel === 'settings' && <AccessibilityPanel settings={settings} change={changeSettings} download={practice ? undefined : download} upload={practice ? undefined : upload}
@@ -482,8 +511,9 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
 
         <div className="dispatch-note" inert={showingPanel || undefined}>
           <span className="dispatch-label"><Icon name={save.disruption ? 'bolt' : 'snow'} size={15}/>{t('Dispatch')}</span>
-          <p role="status">{feedback ? practice ? t(feedback) : noticeText(feedback) : t('Explore nearby paths to find your next delivery.')}</p>
-          {save.disruption && <button className="dispatch-alert" onClick={() => open('network')} aria-label={t('Open delivery network')}><Icon name="bolt" size={17}/></button>}
+          <p role="status">{feedback ? feedback === save.notice ? noticeText(feedback) : t(feedback) : t('Explore nearby paths to find your next delivery.')}</p>
+          {firstReward && <button className="reward-choice" onClick={() => open('workshop')}>{t('Compare upgrades')} →</button>}
+          {save.disruption && <button className="dispatch-alert"  onClick={() => open('network')} aria-label={t('Open delivery network')}><Icon name="bolt" size={17}/></button>}
           {!practice && feedback && <button className="text-btn" onClick={() => banner ? setBanner('') : dispatch({type:'dismiss'})} aria-label={t('Dismiss message')}><Icon name="x" size={15}/></button>}
         </div>
       </div>
@@ -517,6 +547,8 @@ function EntityDetails({ entity, save, apply, close, open, practice }: {
   const claimed = progress.quests.includes(entity.id) || progress.collectibles.includes(entity.id)
   let actions: ReactNode
   if (entity.kind === 'delivery') actions = <>
+    {save.day === 1 && entity.id === 'delivery-1' && remaining <= 0 && <CottageRoute save={save}/>}
+    {remaining > 0 && <p>{t('Stay nearby. Press E, Space or tap to help unload.')}</p>}
     <div className="dialog-stats"><strong>{t('{count} outstanding', {count:Math.max(0, remaining)})}</strong><span>{t('{count} in your sleigh', {count:save.cargo})}</span></div>
     <button className="btn btn-primary" disabled={remaining <= 0 || save.cargo <= 0} onClick={() => { apply({type:'deliver',id:entity.id}); close() }}>
       <Icon name={remaining <= 0 ? 'check' : 'gift'}/>{remaining <= 0 ? t('Delivery complete') : save.cargo <= 0 ? t('Sleigh empty') : t('Deliver {count} presents', {count:Math.min(remaining, save.cargo)})}
@@ -524,6 +556,7 @@ function EntityDetails({ entity, save, apply, close, open, practice }: {
   </>
   else if (entity.kind === 'workshop') actions = <div className="panel-buttons">
     <button className="btn btn-primary" disabled={save.cargo >= global.capacity || save.stock <= 0} onClick={() => apply({type:'refill'})}><Icon name="gift"/> {t('Refill sleigh')}{save.cargo >= global.capacity ? ' · ' + t('Full') : !save.stock ? ' · ' + t('Wait for stock') : ''}</button>
+    {!practice && save.day === 1 && !info.hub && <p>{t('Sleigh compartments save trips. An elf crew saves time at each door.')}</p>}
     {!practice && <button className="btn" onClick={() => open('workshop')}>{t('Open upgrades')}</button>}
   </div>
   else if (entity.kind === 'hub') actions = <div className="panel-buttons">
@@ -532,11 +565,12 @@ function EntityDetails({ entity, save, apply, close, open, practice }: {
       {info.hub >= maxLevel ? <span>{t('Max level')}</span> : <button className="btn" disabled={save.candy < info.upgradeCost} onClick={() => apply({type:'upgradeHub', day:save.day})}>{save.candy < info.upgradeCost ? t('Need {count} more canes', {count: info.upgradeCost - save.candy}) : t('Expand')} · {number(info.upgradeCost)} <Icon name="cane" size={14}/></button>}
     </> : <button className="btn btn-primary" disabled={!info.complete || save.candy < info.hubCost} onClick={() => apply({type:'buildHub',day:save.day})}>{info.complete && save.candy < info.hubCost ? t('Need {count} more canes', {count: info.hubCost - save.candy}) : info.complete ? `${t('Build hub')} · ${number(info.hubCost)}` : t('Complete the regional objective')}</button>}
   </div>
+  else if (entity.kind === 'quest' && save.day === 1 && !claimed) actions = <CrookedTree finish={() => { apply({type:'interact',id:entity.id}); close() }}/>
   else if (entity.kind === 'quest' || entity.kind === 'collectible') actions = <button className="btn btn-primary" disabled={claimed} onClick={() => { apply({type:'interact',id:entity.id}); close() }}>
     <Icon name={claimed ? 'check' : 'star'}/>{t(claimed ? 'Already completed' : entity.kind === 'quest' ? 'Complete task' : 'Collect')}
   </button>
   else actions = <button className="btn btn-primary" onClick={close}>{t('Got it')} <Icon name="check"/></button>
-  return <div className="entity-details"><p>{entityText(entity).description}</p>{entity.kind === 'workshop' && <div className="dialog-stats"><strong>{t('{count} / {capacity} loaded', {count:save.cargo, capacity:global.capacity})}</strong><span>{t('{count} in workshop storage', {count:save.stock})}</span></div>}{actions}</div>
+  return <div className="entity-details"><p>{entity.kind === 'delivery' && remaining <= 0 ? t('Delivery complete') : entityText(entity).description}</p>{entity.kind === 'workshop' && <div className="dialog-stats"><strong>{t('{count} / {capacity} loaded', {count:save.cargo, capacity:global.capacity})}</strong><span>{t('{count} in workshop storage', {count:save.stock})}</span></div>}{actions}</div>
 }
 
 function Help() {

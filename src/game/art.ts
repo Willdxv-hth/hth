@@ -127,7 +127,7 @@ function drawCrossing(ctx: CanvasRenderingContext2D, x: number, y: number, tile:
   ctx.restore()
 }
 
-export function featureArt(tile: string, region: Region) {
+export function featureArt(tile: string, region: Region, starOffset = 0) {
   const { canvas, ctx } = pixelCanvas(24, 29)
   const { terrain, colors } = region
   const winter = terrain === 'snow' || terrain === 'ice'
@@ -157,8 +157,8 @@ export function featureArt(tile: string, region: Region) {
       }
     }
     if (tile === '*') {
-      rect(ctx, '#f6c25f', 11, 0, 3, 5)
-      rect(ctx, '#ffef9a', 10, 2, 5, 2)
+      rect(ctx, '#f6c25f', 11 + starOffset, 0, 3, 5)
+      rect(ctx, '#ffef9a', 10 + starOffset, 2, 5, 2)
       for (const [x, y, color] of [[7, 13, '#e75a62'], [14, 9, '#ffcf70'], [13, 16, '#fc8290'], [17, 19, '#ffda82'], [5, 20, '#da4354'], [10, 22, '#ffde80']] as const) {
         rect(ctx, '#1a3630', x, y + 1, 3, 2)
         rect(ctx, color, x, y, 2, 2)

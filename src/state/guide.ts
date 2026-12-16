@@ -31,7 +31,7 @@ export function objective(save: GameSave, name = (item: Entity) => item.name, no
     if (final.complete) return { text: 'View completion report' }
     if (final.missingRegions) return { text: `Calendar · finish ${final.missingRegions} regions` }
     if (final.missingHubs) return { text: `Network · build ${final.missingHubs} more hubs` }
-    return { text: final.launched ? `Dispatch · ${final.target - final.delivered} left` : 'Launch Christmas Dispatch' }
+    return { text: final.launched ? `Dispatch · ${final.target - final.delivered} left` : 'Launch Christmas Express' }
   }
   const quest = entities.find(e => e.kind === 'quest' && !progress.quests.includes(e.id))
   if (day >= 3 && quest) return { text: 'Task · {name}', values: { name: name(quest) }, target: quest }

@@ -2,6 +2,23 @@ export type TranslationRow = readonly [uk: string, hi: string, ru: string, fr: s
 
 // English source messages are keys. Rows stay in Ukrainian, Hindi, Russian, French order.
 export const translations: Record<string, TranslationRow> = {
+  'Help unload': ['Розвантажити','सामान उतारें','Разгрузить','Décharger'],
+  'Compare upgrades': ['Порівняти поліпшення','सुधारों की तुलना करें','Сравнить улучшения','Comparer les améliorations'],
+  'Stay nearby. Press E, Space or tap to help unload.': ['Будь поруч. Допоможи розвантажити клавішею E, пробілом або дотиком.','पास रहें। उतारने के लिए E, स्पेस दबाएँ या टैप करें।','Будь рядом. Помоги разгрузить клавишей E, пробелом или касанием.','Reste à côté. Appuie sur E, espace ou touche l’écran pour décharger.'],
+  'Elf takeover': ['Ельфи на зміні','अब बारी एल्फ़ की','Эльфы на смене','La relève des lutins'],
+  'Day 1 · Put Snowdrop Cottage on an automatic route': ['День 1 · Автоматизуй доставку до котеджу','दिन 1 · कॉटेज की डिलीवरी स्वचालित करें','День 1 · Автоматизируй доставку в коттедж','Jour 1 · Automatise la tournée du chalet'],
+  'Elves run this route while you travel.': ['Ельфи возять подарунки, поки ти подорожуєш.','आपके सफ़र में एल्फ़ इस मार्ग पर उपहार पहुँचाते हैं।','Эльфы возят подарки, пока ты путешествуешь.','Les lutins assurent la tournée pendant ton voyage.'],
+  'You delivered here. Build a hub so elves handle new orders.': ['Ти доставив подарунки. Збудуй центр і передай нові замовлення ельфам.','आपने यहाँ उपहार दिए। नए ऑर्डर एल्फ़ को देने के लिए केंद्र बनाएँ।','Ты доставил подарки. Построй центр и передай новые заказы эльфам.','Tu as livré ici. Crée un relais pour confier la suite aux lutins.'],
+  'Star left of centre': ['Зірка ліворуч','तारा बाईं ओर है','Звезда слева','Étoile à gauche'],
+  'Star right of centre': ['Зірка праворуч','तारा दाईं ओर है','Звезда справа','Étoile à droite'],
+  'Star centred!': ['Зірка по центру!','तारा बीच में है!','Звезда по центру!','Étoile centrée !'],
+  'Left': ['Ліворуч','बाएँ','Влево','Gauche'],
+  'Right': ['Праворуч','दाएँ','Вправо','Droite'],
+  'Tie the star': ['Прив’язати зірку','तारा बाँधें','Привязать звезду','Fixer l’étoile'],
+  'Loads for {count} presents': ['Поїздки для {count} подарунків','{count} उपहारों के लिए चक्कर','Поездки для {count} подарков','Trajets pour {count} cadeaux'],
+  'Time for 10 presents': ['Час на 10 подарунків','10 उपहारों का समय','Время на 10 подарков','Temps pour 10 cadeaux'],
+  'Sleigh compartments save trips. An elf crew saves time at each door.': ['Відсіки зменшать кількість поїздок. Ельфи прискорять розвантаження.','स्लेज के खानों से कम चक्कर लगते हैं। एल्फ़ सामान जल्दी उतारते हैं।','Отсеки сократят число поездок. Эльфы ускорят разгрузку.','Les compartiments réduisent les trajets. Les lutins accélèrent le déchargement.'],
+  '{name} complete! +{count} Candy Canes.': ['{name} виконано! +{count} льодяників.','{name} पूरा! +{count} कैंडी केन।','{name} завершено! +{count} леденцов.','{name} terminé ! +{count} sucres d’orge.'],
   'Day 1 · Bernard needs help with 25 presents. Earn candy canes for upgrades. This run is practice.': ['День 1 · Допоможи Бернарду доставити 25 подарунків. Зароби льодяники для поліпшень. Це тренування.', 'दिन 1 · बर्नार्ड को 25 उपहार बाँटने में मदद करें। सुधारों के लिए कैंडी केन कमाएँ। यह अभ्यास है।', 'День 1 · Помоги Бернарду доставить 25 подарков. Заработай леденцы на улучшения. Это тренировка.', 'Jour 1 · Aide Bernard à livrer 25 cadeaux. Gagne des sucres d’orge pour les améliorations. C’est un entraînement.'],
   'Exit to website': ['На сайт','वेबसाइट पर जाएँ','На сайт','Retour au site'],
   'On completion': ['Після завершення','पूरा होने पर','После завершения','À la fin'],

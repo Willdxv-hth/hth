@@ -105,6 +105,7 @@ const noticePatterns: readonly (readonly [RegExp, string, string[]])[] = [
   [/^Quest complete: (.+)\. \+(\d+) Candy Canes\.$/, 'Quest complete: {name}. +{count} Candy Canes.', ['name', 'count']],
   [/^Collected: (.+)\. \+(\d+) Candy Canes\.$/, 'Collected: {name}. +{count} Candy Canes.', ['name', 'count']],
   [/^(.+) is ready for Christmas! \+(\d+) Candy Canes\.$/, '{name} is ready for Christmas! +{count} Candy Canes.', ['name', 'count']],
+  [/^(.+) complete! \+(\d+) Candy Canes\.$/, '{name} complete! +{count} Candy Canes.', ['name', 'count']],
   [/^(.+) complete! Visit the outpost to build a permanent hub\.$/, '{name} complete! Visit the outpost to build a permanent hub.', ['name']],
   [/^(.+) already has all its presents\.$/, '{name} already has all its presents.', ['name']],
   [/^Delivering to (.+)…$/, 'Delivering to {name}…', ['name']],

@@ -92,7 +92,7 @@ def check(browser: Browser, base: str, standalone: bool, width: int, height: int
         })
         expect(position).to_have_attribute("aria-label", re.compile(r"tile 12, 9$"))
         cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-        page.locator(".map-interact").wait_for()
+        expect(button("Interact")).to_have_attribute("data-nearby", "workshop")
         tile = position.get_attribute("aria-label")
         button("Interact").tap()
         expect(page.get_by_role("dialog")).to_contain_text("Refill sleigh")
