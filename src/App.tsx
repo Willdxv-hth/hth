@@ -311,6 +311,13 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
     : !lesson.moved ? 'Help Santa deliver across 25 regions. Practice won’t change your saves.'
     : save.pending ? 'Stay here until unloading finishes.' : 'Follow the gold marker. Press E, Space or tap beside it.') : banner || save.notice
   const showingPanel = Boolean(panel || entity)
+  // Remember the trigger before React makes the cabinet controls inert.
+  const lastControl = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!showingPanel && lastControl.current?.isConnected) {
+      lastControl.current.focus({ preventScroll: true })
+    }
+  }, [showingPanel])
   const accessibility = display.fullscreen ? 'Exit full screen' : 'Full screen'
 
   const mission = <>
@@ -347,7 +354,9 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
   </>
 
   return <div className={`adventure ${settings.highContrast ? 'high-contrast' : ''} ${settings.reducedMotion ? 'reduced-motion' : ''}`}>
-    <main ref={frame} className={`cabinet ${display.expanded ? 'cabinet-expanded' : ''}`} aria-label={t('Game display')}>
+    <main ref={frame} onFocusCapture={event => {
+      if (!showingPanel) lastControl.current = event.target
+    }} className={`cabinet ${display.expanded ? 'cabinet-expanded' : ''}`} aria-label={t('Game display')}>
       <header className="cabinet-head" inert={showingPanel || undefined}>
         <button type="button" className="brand" onClick={practice ? () => open('pause') : showMenu} aria-label={t('Game menu')}>
           <Badge/><span><strong>{t('Santa’s 25 Days')}</strong><small>{t('The Great Delivery Adventure')}</small></span>

@@ -59,6 +59,17 @@ def check(browser: Browser, base: str, standalone: bool, width: int, height: int
 
         check_width()
         expect(page.locator(".mission-ticket")).to_contain_text("Tutorial")
+        # Exercise the practice world before switching to the independent demo.
+        page.wait_for_function("document.querySelector('.game-canvas-host canvas')?.width > 1")
+        practice_up = button("Move up").bounding_box()
+        assert practice_up
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{
+            "x": practice_up["x"] + practice_up["width"] / 2,
+            "y": practice_up["y"] + practice_up["height"] / 2,
+        }]})
+        expect(page.locator(".mission-ticket")).to_contain_text("Bernard")
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        assert not page.evaluate("Object.keys(localStorage).some(k => k.startsWith('santas-25-days:v1:'))")
         button("Skip Tutorial").tap()
         button("Open demonstration options").tap()
         page.get_by_role("button", name=re.compile("Early Game")).tap()

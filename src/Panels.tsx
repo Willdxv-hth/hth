@@ -20,7 +20,6 @@ export function Modal({ title, kicker, children, onClose, wide, compact }: {
   useEffect(() => {
     const element = dialog.current
     if (!element) return
-    const trigger = document.activeElement as HTMLElement | null
     element.show()
     element.querySelector<HTMLButtonElement>('.modal-close')?.focus()
     const onKey = (event: KeyboardEvent) => {
@@ -42,7 +41,6 @@ export function Modal({ title, kicker, children, onClose, wide, compact }: {
     return () => {
       element.removeEventListener('keydown', onKey)
       element.close()
-      if (trigger?.isConnected) queueMicrotask(() => trigger.focus({ preventScroll:true }))
     }
   }, [])
   return <div className={`modal-layer ${compact ? 'modal-layer-docked' : ''}`} onClick={event => {
