@@ -11,8 +11,9 @@ export function copyRegion(progress: RegionProgress): RegionProgress {
 
 export function reactToCompletion(save: GameSave, day: number, wasComplete: boolean) {
   if (wasComplete || !goals(save, day).complete) return
-  save.candy += 15 + day * 3
-  save.notice = `${regionByDay(day).name} complete! Visit the outpost to build a permanent hub.`
+  const bonus = 15 + day * 3
+  save.candy += bonus
+  save.notice = `${regionByDay(day).name} complete! +${bonus} Candy Canes.`
 }
 
 export function addDisruption(save: GameSave) {
@@ -33,7 +34,8 @@ function allowance(rate: number, seconds: number) {
   return Math.floor(rate * seconds + 1e-6) - Math.floor(rate * (seconds - 1) + 1e-6)
 }
 
-function deliverManually(save: GameSave, rate: number) {
+// The timer and player assists share a single settlement path. Callers own a copy of the order and region.
+export function deliverManually(save: GameSave, rate: number) {
   const pending = save.pending
   if (!pending) return
   const region = regionByDay(save.day)

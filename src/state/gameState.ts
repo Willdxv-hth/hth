@@ -6,7 +6,7 @@ import {
   isNearby, londonYear, regionByDay, upgradeOptions,
 } from '../simulation/model'
 import type { DemoProfile, GameSave, Mode, Point, RegionProgress } from '../simulation/model'
-import { addDisruption, advance, copyRegion, reactToCompletion } from '../simulation/network'
+import { addDisruption, advance, deliverManually, copyRegion, reactToCompletion } from '../simulation/network'
 
 export type { GameSave, Mode, DemoProfile, Point, RegionProgress } from '../simulation/model'
 export { achievements, calendarDay, doorState, finaleStatus, getProgress, regionStats, stats, transport, upgradeOptions } from '../simulation/model'
@@ -18,7 +18,7 @@ export type Action =
   | { type: 'interact' | 'deliver'; id: string }
   | { type: 'buy'; key: string }
   | { type: 'setDay'; day: number | null }
-  | { type: 'refill' | 'resolve' | 'triggerDisruption' | 'launch' | 'dismiss' }
+  | { type: 'assist' | 'refill' | 'resolve' | 'triggerDisruption' | 'launch' | 'dismiss' }
 
 function visit(save: GameSave, day: number): GameSave {
   const region = regionByDay(day)
@@ -44,7 +44,7 @@ export function newSave(mode: Mode, profile: DemoProfile = 'early'): GameSave {
     return save
   }
 
-  const day = profile === 'mid' ? 12 : profile === 'late' ? 20 : 25
+  const day = profile === 'handover' ? 2 : profile === 'mid' ? 12 : profile === 'late' ? 20 : 25
   save = visit(save, day)
   for (const region of regions.slice(0, day - 1)) {
     const progress = blankProgress()
@@ -57,6 +57,12 @@ export function newSave(mode: Mode, profile: DemoProfile = 'early'): GameSave {
         progress.delivered[entity.id] = entity.demand ?? 0
         save.delivered += entity.demand ?? 0
       }
+    }
+    // Freeze the first route just before the player hands it to the elves.
+    if (profile === 'handover') {
+      const cottage = region.entities.find(e => e.kind === 'delivery')!
+      return { ...save, day: 1, position: { x: cottage.x, y: cottage.y + 1 },
+        progress: { 1: progress }, candy: hubCost(1), notice: 'Build hub in Mission' }
     }
     progress.hub = region.day % 3 !== 0 ? (profile === 'mid' ? 1 : 2) : 0
     progress.orders = progress.hub ? initialOrder(region.day) : 0
@@ -209,6 +215,13 @@ export function gameReducer(save: GameSave, action: Action): GameSave {
     }
     case 'interact': return interact(save, action.id)
     case 'deliver': return queueDelivery(save, action.id)
+    case 'assist': {
+      if (!save.pending || save.day > calendarDay(save)) return save
+      const { next } = editRegion(save, save.day)
+      next.pending = { ...save.pending }
+      deliverManually(next, capacities(save).manualRate)
+      return next
+    }
     case 'refill': return refill(save)
     case 'buildHub': return buildHub(save, action.day, false)
     case 'upgradeHub': return buildHub(save, action.day, true)

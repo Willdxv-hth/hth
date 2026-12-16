@@ -4,7 +4,7 @@ import { finaleTarget, interruptions, maxLevel, requiredFinaleHubs, transports, 
 import type { UpgradeKey } from './config'
 
 export type Mode = 'authentic' | 'demo'
-export type DemoProfile = 'early' | 'mid' | 'late' | 'finale'
+export type DemoProfile = 'early' | 'handover' | 'mid' | 'late' | 'finale'
 export type Point = { x: number; y: number }
 export type Disruption = Omit<(typeof interruptions)[number], 'cost' | 'threshold'> & {
   cost: number
