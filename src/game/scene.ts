@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import type { Entity, Region } from '../data/regions'
-import { buildingArt, entityArt, featureArt, groundArt, santaArt, TILE_SIZE, type Direction } from './art'
+import { buildingArt, entityArt, featureArt, groundArt, pixelCanvas, santaArt, TILE_SIZE, type Direction } from './art'
 
 export type Position = { x: number; y: number }
 
@@ -53,6 +53,9 @@ export class DeliveryScene extends Phaser.Scene {
   private readonly ripples: Position[] = []
   private readonly fireplaces: Position[] = []
   private readonly lamps: Position[] = []
+  private readonly stars: Position[] = []
+  private readonly celebrations = new Map<Entity, number>()
+  private completed = new Set<string>()
   private readonly footprints: (Position & { at: number; facing: Direction })[] = []
   private readonly interiors = new Set<string>()
   private readonly worldWidth: number
@@ -74,7 +77,23 @@ export class DeliveryScene extends Phaser.Scene {
   }
 
   create() {
-    this.textures.addCanvas('ground', groundArt(this.region))
+    // Keep the route and collision tiles unchanged under the twilight palette.
+    const landscape = this.region.day === 1 ? { ...this.region, colors: {
+      ...this.region.colors, ground: '#bfd5ed', groundAlt: '#b6cde7', path: '#9bafce',
+      water: '#507eaa', tree: '#245063',
+    } } : this.region
+    const { canvas, ctx } = pixelCanvas(40, 40)
+    const light = ctx.createRadialGradient(20, 20, 0, 20, 20, 20)
+    light.addColorStop(0, 'rgba(255,232,136,.78)')
+    light.addColorStop(.42, 'rgba(255,173,59,.31)')
+    light.addColorStop(1, 'rgba(255,171,56,0)')
+    ctx.fillStyle = light
+    ctx.fillRect(0, 0, 40, 40)
+    this.textures.addCanvas('halo', canvas)
+    const illuminate = (x: number, y: number, scale: number, depth: number) =>
+      this.add.image(x, y, 'halo').setScale(scale).setDepth(depth)
+    this.completed = new Set(this.options().completedEntityIds)
+    this.textures.addCanvas('ground', groundArt(landscape))
     this.add.image(0, 0, 'ground').setOrigin(0)
     for (let y = 0; y < this.region.map.length; y++) {
       for (let x = 0; x < this.region.map[y].length; x++) {
@@ -82,10 +101,17 @@ export class DeliveryScene extends Phaser.Scene {
         const X = toPixel(x)
         const Y = toPixel(y)
         if (tile === '~' && (x + y * 7) % 3 === 0) this.ripples.push({ x: X, y: Y })
-        if (tile === '+') this.lamps.push({ x: X, y: Y - 12 })
+        if (tile === '+') {
+          this.lamps.push({ x: X, y: Y - 12 })
+          illuminate(X, Y - 12, 1, Y + .5)
+        }
+        if (tile === '*') {
+          this.stars.push({ x: X, y: Y - 22 })
+          illuminate(X, Y - 22, .45, Y + .5)
+        }
         if (!'Ttp^#G+*'.includes(tile)) continue
         const key = `feature-${tile}`
-        if (!this.textures.exists(key)) this.textures.addCanvas(key, featureArt(tile, this.region))
+        if (!this.textures.exists(key)) this.textures.addCanvas(key, featureArt(tile, landscape))
         const sprite = this.add.image(X, Y + 5, key).setOrigin(0.5, 1).setDepth(Y)
         if (tile === 'G') this.gates.push(sprite)
       }
@@ -95,8 +121,10 @@ export class DeliveryScene extends Phaser.Scene {
       const Y = toPixel(entity.y)
       const key = `entity-${entity.id}`
       if (entity.building) {
-        this.textures.addCanvas(key, buildingArt(entity.building, this.region, index))
+        this.textures.addCanvas(key, buildingArt(entity.building, landscape, index))
         if (['workshop', 'house', 'station'].includes(entity.building)) {
+          const offset = entity.building === 'house' ? 12 : 15
+          for (const side of [-1, 1]) illuminate(X + side * offset, Y - 10, .68, Y - .5)
           this.fireplaces.push({ x: X + (entity.building === 'house' ? 11 : 14), y: Y - 45 })
         }
       } else {
@@ -267,10 +295,47 @@ export class DeliveryScene extends Phaser.Scene {
     }
     for (const entity of this.region.entities) this.icons.get(entity.id)?.setVisible(this.isAvailable(entity))
     this.hint.clear()
+    if (options.completedEntityIds) {
+      const done = options.completedEntityIds
+      for (const entity of this.region.entities) {
+        if (entity.kind !== 'delivery' || !done.includes(entity.id)) continue
+        if (!this.completed.has(entity.id)) {
+          this.completed.add(entity.id)
+          if (!options.reducedMotion) this.celebrations.set(entity, this.clock)
+        }
+        // A wrapped parcel remains on the doorstep of each fulfilled order.
+        const x = toPixel(entity.x) + 7, y = toPixel(entity.y) - 1
+        this.hint.fillStyle(0x632742).fillRect(x, y, 8, 7)
+        this.hint.fillStyle(0xed424a).fillRect(x + 1, y + 1, 6, 5)
+        this.hint.fillStyle(0xffdb72).fillRect(x + 3, y, 2, 6).fillRect(x, y + 2, 8, 1)
+        this.hint.fillRect(x + 1, y - 2, 2, 2).fillRect(x + 5, y - 2, 2, 2)
+      }
+    }
+    for (const [entity, at] of this.celebrations) {
+      const age = (this.clock - at) / 1100
+      if (age >= 1 || options.reducedMotion) {
+        this.celebrations.delete(entity)
+        continue
+      }
+      const x = toPixel(entity.x) + 11, y = toPixel(entity.y) - 36 - Math.round(age * 17)
+      this.hint.fillStyle(0xd62f48, 1 - age ** 3).fillRect(x - 4, y - 2, 3, 2).fillRect(x + 1, y - 2, 3, 2)
+      for (let j = 0; j < 5; j++) this.hint.fillRect(x - 5 + j, y + j, 10 - j * 2, 1)
+      for (let i = 0; i < 10; i++) {
+        const angle = i * Math.PI / 5, r = 5 + age * 24
+        this.hint.fillStyle(i % 2 ? 0xffde65 : 0xfff7df, 1 - age)
+          .fillRect(x + Math.round(Math.cos(angle) * r), y + Math.round(Math.sin(angle) * r), 2, 2)
+      }
+    }
     if (options.target) {
       const { x, y } = options.target
-      this.hint.lineStyle(4, 0x26364a).strokeRect(toPixel(x) - 8, toPixel(y) - 8, 16, 16)
-      this.hint.lineStyle(2, 0xffda70).strokeRect(toPixel(x) - 8, toPixel(y) - 8, 16, 16)
+      const radius = options.reducedMotion ? 9 : 9 + Math.round(Math.sin(this.clock / 280))
+      for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+        const left = toPixel(x) + radius * dx, top = toPixel(y) + radius * dy
+        for (const [width, color] of [[4, 0x222742], [2, 0xffda70]]) {
+          this.hint.lineStyle(width, color).beginPath().moveTo(left - dx * 6, top)
+            .lineTo(left, top).lineTo(left, top - dy * 6).strokePath()
+        }
+      }
     }
     if (!closest || this.step) return
     const x = toPixel(closest.x)
@@ -302,6 +367,11 @@ export class DeliveryScene extends Phaser.Scene {
       const flicker = (Math.floor(t / 125) + index * 3) % 5
       graphics.fillStyle(0xffcd79, 0.07 + flicker * 0.007).fillRect(lamp.x - 8, lamp.y - 7, 17, 14)
       graphics.fillStyle(0xffedb4, 0.13 + flicker * 0.02).fillRect(lamp.x - 4, lamp.y - 4, 9, 8)
+    }
+    for (const [index, star] of this.stars.entries()) {
+      if ((Math.floor(t / 200) + index * 3) % 11 < 2) {
+        graphics.fillStyle(0xfffbd1).fillRect(star.x - 3, star.y, 7, 1).fillRect(star.x, star.y - 3, 1, 7)
+      }
     }
     const view = this.cameras.main.worldView
     if (!reducedMotion) {

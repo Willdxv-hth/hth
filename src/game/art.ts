@@ -321,6 +321,13 @@ export function buildingArt(kind: Building, region: Region, variant: number) {
     rect(ctx, '#e6c16d', 23, 26, 10, 1)
     rect(ctx, '#e6c16d', 26, 27, 4, 1)
   } else if (kind === 'house') {
+    if (snowy) {
+      for (let i = 0; i < 9; i++) {
+        const x = 8 + i * 5, y = 26 + i % 2
+        rect(ctx, '#214459', x, y, 5, 1)
+        rect(ctx, ['#e83c50', '#fff398', '#4adcb5'][i % 3], x + 1, y + 1, 2, 2)
+      }
+    }
     rect(ctx, '#3a6450', 26, 26, 4, 4)
     rect(ctx, '#de735f', 27, 27, 1, 1)
   }
@@ -395,6 +402,14 @@ export function santaArt(direction: Direction, frame: number) {
     ctx.scale(-1, 1)
   }
   rect(ctx, '#3b51564c', 2, 21, 12, 2)
+  // The sack follows the walk cycle and flips with Santa's facing direction.
+  const sackY = 10 + (phase === -1 ? 1 : 0)
+  const sackX = away ? 4 : 0
+  rect(ctx, '#633540', sackX + 1, sackY, 5, 10)
+  rect(ctx, '#633540', sackX, sackY + 4, 7, 5)
+  rect(ctx, '#c27538', sackX + 1, sackY + 3, 5, 6)
+  rect(ctx, '#f6b454', sackX + 1, sackY + 4, 2, 4)
+  rect(ctx, '#ffdb76', sackX + 1, sackY + 2, 5, 1)
   rect(ctx, black, 4, 19 + phase, 3, 3)
   rect(ctx, black, 9, 19 - phase, 3, 3)
   rect(ctx, maroon, 3, 12, 10, 8)
@@ -411,8 +426,10 @@ export function santaArt(direction: Direction, frame: number) {
   rect(ctx, away ? cream : '#98675f', 4, 7, side ? 10 : 8, 6)
   if (away) {
     rect(ctx, white, 4, 8, 8, 3)
-    rect(ctx, '#8d654c', 9, 12, 5, 4)
-    rect(ctx, '#c69765', 10, 12, 3, 3)
+    rect(ctx, '#633540', 5, 12, 7, 7)
+    rect(ctx, '#c27538', 6, 13, 5, 5)
+    rect(ctx, '#ffdb76', 6, 12, 5, 1)
+    rect(ctx, '#f6b454', 6, 14, 2, 3)
   } else {
     rect(ctx, skin, 5, 7, side ? 8 : 6, 4)
     rect(ctx, '#5e3742', side ? 11 : 6, 9, 1, 1)

@@ -111,3 +111,26 @@ export function Landscape({ region, locked = false }: { region: Region; locked?:
     <path d="M0 43h19v-1h31v1h30v1H0z" fill={locked ? '#1c392e' : c.path}/>
   </svg>
 }
+
+export function CounterIcon({ name }: { name: 'gift' | 'cane' | 'sleigh' | 'bolt' }) {
+  return <svg viewBox="0 0 16 16" width="26" height="26" shapeRendering="crispEdges" aria-hidden="true">
+    {name === 'gift' && <>
+      <path fill="#f54449" d="M1 6h14v3H1zm1 4h12v5H2z"/>
+      <path fill="#ff9479" d="M1 6h14v1H1zm1 4h2v4H2z"/>
+      <path fill="#ffda75" d="M7 4h2v11H7zM4 2h3v2H4zm5 0h3v2H9zM4 4h1v2H4zm7 0h1v2h-1z"/>
+    </>}
+    {name === 'cane' && <>
+      <path fill="#fff4d9" d="M4 1h6v1h2v2h1v4h-3V5H9V4H6v1H5v10H2V4h1V2h1z"/>
+      <path fill="#f64c57" d="M2 6h3v2H2zm0 4h3v2H2zm0 4h3v1H2zM5 1h2v3H5zm5 2h2v2h-2z"/>
+    </>}
+    {name === 'sleigh' && <>
+      <path fill="#ffce6c" d="M1 13h12v-1h2v2h-2v1H1zm3-3h2v3H4zm6 0h2v3h-2zM5 2h4v2H5zM4 5h6v4H4z"/>
+      <path fill="#f74853" d="M1 5h3v3h8V6h3v3h-2v2H3V9H2V7H1z"/>
+      <path fill="#ffb58a" d="M1 5h3v1H1zm3 3h8v1H4z"/>
+    </>}
+    {name === 'bolt' && <>
+      <path fill="#ffbd50" d="M8 1h5v2h-2v2H9v2h4v1h-2v2H9v2H7v2H5v1H3v-2h2v-3h1V9H3V7h2V5h1V3h2z"/>
+      <path fill="#fff5ad" d="M8 1h3v1H8zm-2 3h2v2H6zM4 7h5v1H4z"/>
+    </>}
+  </svg>
+}

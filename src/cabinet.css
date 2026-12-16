@@ -271,17 +271,83 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; box
   .cabinet-nav .date-badge { max-width: 95px; overflow-wrap: anywhere; }
 }
 
+/* The village cabinet shares the title screen's night sky and arcade lettering. */
+.adventure:not(.high-contrast) {
+  --pixel: 'Pixelify Sans', var(--mono);
+  --navy: #192b4f;
+  --slate: #425f8d;
+  --deep: #0b132d;
+  --snow: #fff6df;
+  background:
+    radial-gradient(circle at 14px 18px, #fff9dd92 1px, transparent 1.5px) 0 0 / 113px 91px,
+    radial-gradient(circle at 42px 31px, #d1eaff6e 1px, transparent 2px) 0 0 / 167px 147px,
+    linear-gradient(#101b40, #355491 70%, #797aaf);
+}
 .adventure:not(.high-contrast) .cabinet {
-  --casing: #174ea4;
-  --casing-dark: #092355;
-  --casing-edge: #91caff;
-  --hardware: #deecff;
+  --casing: #213862;
+  --casing-dark: #101932;
+  --casing-edge: #7ca1d4;
+  --hardware: #ffda85;
+  background-image: linear-gradient(#304d80, #20375e 11%, #192b4f 86%, #284374);
+  border-radius: 6px;
 }
-.adventure:not(.high-contrast) :is(.screen-readout,.dispatch-note) { background: #0b2454; }
-.adventure:not(.high-contrast) :is(.date-badge,.reset-key,.btn-primary) {
-  background: #bc1533;
-  color: white;
-  border-color: #ff99ab;
+.adventure:not(.high-contrast) :is(.brand strong, .region-readout h1, .title-card h2, .modal-heading h2) {
+  font-family: var(--pixel);
+  color: #fff6df;
+  text-shadow: 0 2px #842e3c, 0 3px #101932;
 }
-.adventure:not(.high-contrast) :is(.date-badge,.reset-key,.btn-primary):enabled:hover { background: #9a0d29; }
-.menu-options a.btn { text-decoration: none; }
+.adventure:not(.high-contrast) .brand strong { font-size: clamp(16px,2vw,25px); }
+.adventure:not(.high-contrast) .brand small { letter-spacing: .035em; }
+.adventure:not(.high-contrast) :is(.screen-readout,.dispatch-note,.modal-heading) { background: #101d39; border-color: #435d85; }
+.adventure:not(.high-contrast) .hud-stat { border-color:#384d74; }
+.adventure:not(.high-contrast) .hud-stat > svg { filter: drop-shadow(0 2px #080f24); }
+.adventure:not(.high-contrast) .hud-value { color:#fff6df; }
+.adventure:not(.high-contrast) :is(.mini-frame, .modal, .title-card) {
+  background: #192b4f;
+  border: 2px solid #93b6d8;
+  box-shadow: 0 0 0 2px #101932, 0 4px #101932bb;
+}
+.adventure:not(.high-contrast) .title-card h2 { text-align: center; }
+.adventure:not(.high-contrast) .modal-layer:not(.modal-layer-docked) { background: #0b162ebd; }
+.adventure:not(.high-contrast) .play-box { border-color: #7697c3; background:#101932; box-shadow:0 0 0 2px #0c142b; border-radius: 2px; }
+.adventure:not(.high-contrast) .mission-ticket {
+  --ticket: #fff4d6;
+  border: 2px solid #ecb669;
+  box-shadow: 0 0 0 2px #382438, 0 4px #38243899;
+}
+.adventure:not(.high-contrast) .mission-ticket:hover { --ticket:#ffe9ac; }
+.adventure:not(.high-contrast) :is(.frame-key,.cabinet-nav button,.title-options .btn,.square-btn) {
+  background:#1c3055; border:1px solid #8cadd8; border-radius:1px;
+  box-shadow:inset 0 2px #426299,0 3px #0d1933; color:#fff6df;
+}
+.adventure:not(.high-contrast) :is(.frame-key,.cabinet-nav button,.title-options .btn,.square-btn):hover {
+  background:#36558a; border-color:var(--gold);
+}
+.adventure:not(.high-contrast) :is(.cabinet-nav .date-badge,.btn.btn-primary,.touch-interact) {
+  background:#bc3042; color:#fff6df; border: 1px solid #ffdc8d;
+  box-shadow: inset 0 3px #f76961, inset 0 -3px #8a2237, 0 2px #101932;
+}
+.adventure:not(.high-contrast) :is(.cabinet-nav .date-badge,.btn.btn-primary,.touch-interact):enabled:hover { background:#e34349; }
+.menu-options a.btn { text-decoration:none; }
+@media (min-width: 900px) and (min-height: 650px) {
+  .adventure:not(.high-contrast) .region-readout h1 { font-size:28px; }
+  .adventure:not(.high-contrast) .mission-head { font:700 15px/1 var(--pixel); text-transform:none; }
+  .adventure:not(.high-contrast) .cabinet-nav button { font:700 15px/1.05 var(--pixel); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .adventure:not(.reduced-motion) :is(.modal[open],.title-card) { animation: open-menu .17s steps(5) both; }
+  .adventure:not(.reduced-motion) .brand:hover svg { transform:translateY(-2px); }
+  .adventure:not(.reduced-motion) :is(.frame-key,.cabinet-nav button,.btn):enabled:active { transform: translateY(2px); }
+  @keyframes open-menu { from { opacity:.3; transform:translateY(7px) } to { opacity:1; transform:translateY(0) } }
+}
+.adventure:not(.high-contrast) :is(.upgrade-card,.demo-choice,.collection-row,.metric,.network-detail,.map-interact,.dpad button) {
+  background:#112440; border-color:#7697c3; color:#fff6df;
+}
+.adventure:not(.high-contrast) :is(.demo-choice:hover,.map-interact:hover,.dpad button:active) {
+  background:#305284; border-color:#ffda85;
+}
+.adventure:not(.high-contrast) :is(.upgrade-card h3,.network-detail h3,.collection-layout h3,.demo-choice strong) {
+  font-family:var(--pixel); font-weight:700; color:#ffda85;
+}
+.adventure:not(.high-contrast) :is(.demo-choice span,.upgrade-card p,.collection-row p,.panel-intro) { color:#cbdef1; }
+.adventure:not(.high-contrast) .upgrade-card .upgrade-benefit { color:#ffda85; }

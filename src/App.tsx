@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent, type React
 import { maxLevel } from './simulation/config'
 import { objective, tutorial } from './state/guide'
 import { generation, resetKey, resetGameplay, needsTutorial, finishTutorial } from './state/saveManager'
-import { Badge, Icon, type IconName } from './art'
+import { Badge, CounterIcon, Icon, type IconName } from './art'
 import { AccessibilityPanel } from './AccessibilityPanel'
 import { AdventCalendar } from './AdventCalendar'
 import { regions, type Entity } from './data/regions'
@@ -379,7 +379,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
           </div>
           <div className="hud" aria-label={t('Delivery statistics')}>
             {hud.map(item => <div className="hud-stat" key={item.label}>
-              <Icon name={item.icon} size={19}/><div><span className="eyebrow">{t(item.label)}</span><span className="hud-value">{item.value}{'detail' in item && <small>{item.detail}</small>}</span></div>
+              <CounterIcon name={item.icon}/><div><span className="eyebrow">{t(item.label)}</span><span className="hud-value">{item.value}{'detail' in item && <small>{item.detail}</small>}</span></div>
             </div>)}
           </div>
         </div>
