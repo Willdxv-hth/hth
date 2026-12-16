@@ -60,3 +60,11 @@ Run `npm run build:standalone` to rebuild the self-contained `play.html` from so
 - `src/simulation/` contains transport tuning, shared production, inventory flow, disruptions, and network progression.
 - `src/state/` contains gameplay actions, calendar rules and browser saves.
 - `src/tests/gameplay.test.ts` covers calendar dates, delivery, infrastructure, and persistence.
+
+## First run and presentation
+
+A new browser starts in North Pole practice, even outside December. Follow the gold square and use E, Space or touch beside the target. The arrows show tile offsets, so walk around buildings. Use **Skip Tutorial** to go straight to the game. **Tutorial → Replay Tutorial** returns to practice without changing your adventure. Practice has no live reporting. Finish or skip to return to your save.
+
+Select **Next Objective** to review deliveries, tasks and optional finds. Tasks become mandatory on days 3–24. Day 25 uses Christmas Dispatch. **Reset Game → Erase all gameplay** removes both adventures, their backups and onboarding for this browser origin. Export saves first. Preferences, exported files and server records stay intact. Close tabs running older versions before resetting.
+
+For an offline presentation, take the generated `play.html` and `THIRD-PARTY-NOTICES.txt` with you. Pages publishes `dist/` only. See the [demo walkthrough, verification and rollback notes](docs/demo-handoff.md).
