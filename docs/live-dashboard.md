@@ -141,7 +141,7 @@ To restore, stop both tasks, retain the current database and its WAL/SHM files t
 
 ## Migration, verification and rollback
 
-The pre-cutover Pages source is commit `dd3aedc490cbdde63fcb5a63258b2badcc88e703`. Keep the hosted Supabase project, its administrator, scheduled cleanup, existing repository variables and the currently deployed artifact available through acceptance. The feature branch removes Supabase from the new browser bundle. The legacy migration and tests are retained for rollback. [Previous production setup](https://github.com/Willdxv-hth/hth/blob/dd3aedc490cbdde63fcb5a63258b2badcc88e703/docs/live-dashboard.md)
+The pre-cutover Pages source is commit `dd3aedc490cbdde63fcb5a63258b2badcc88e703`. Keep the hosted Supabase project, its administrator, scheduled cleanup, existing repository variables and the currently deployed artifact available through acceptance. Release 1.1 uses the self-hosted API. The v1.0.0 tag preserves the previous client, migration and SQL tests for rollback. [Previous production setup](https://github.com/Willdxv-hth/hth/blob/dd3aedc490cbdde63fcb5a63258b2badcc88e703/docs/live-dashboard.md)
 
 1. If you need an export of the old live totals, run the following in the Supabase SQL editor as the database owner and download the result as CSV. Record the export time. The old schema contains short-lived presence and an Auth allowlist. Create a fresh owner with `set-admin` and let new tabs receive new capabilities. The old service has no historical delivery event or playtime ledger to import. Preserve the CSV as a dated legacy observation. The new charts begin with traffic observed by the new service.
 
@@ -169,7 +169,7 @@ npm run build:standalone
 .\.venv\Scripts\python.exe -m unittest discover -s backend/tests -v
 ```
 
-The FastAPI suite uses temporary on-disk SQLite databases and runs the actual migrations. The Pages workflow now runs this suite in place of the old PostgreSQL-only checks. With the virtual environment active, `npm run test:analytics` runs the same API tests. To verify the retained Supabase migration separately in a Bash/Docker environment, run `npm run test:analytics:legacy`. Open the generated `play.html` directly for the standalone game.
+The FastAPI suite uses temporary on-disk SQLite databases and runs the actual migrations. The Pages workflow now runs this suite in place of the old PostgreSQL-only checks. With the virtual environment active, `npm run test:analytics` runs the same API tests. For the legacy SQL checks, use a separate checkout of v1.0.0 and run `bash scripts/test-analytics.sh` there with Docker available. Open the generated `play.html` directly for the standalone game.
 
 ### Touch controls and offline browser checks
 

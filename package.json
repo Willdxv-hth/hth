@@ -1,6 +1,6 @@
 {
   "name": "santas-25-days",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,8 +9,7 @@
     "build:standalone": "node scripts/standalone.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
-    "test:analytics": "python -m unittest discover -s backend/tests -v",
-    "test:analytics:legacy": "bash scripts/test-analytics.sh"
+    "test:analytics": "python -m unittest discover -s backend/tests -v"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.2.7",
