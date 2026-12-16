@@ -33,7 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             stop.set()
             await asyncio.gather(*tasks)
 
-    app = FastAPI(title="Santa's 25 Days", version="1", lifespan=lifespan)
+    app = FastAPI(title="Santadventure", version="1", lifespan=lifespan)
     app.state.settings = settings
     app.state.clock = lambda: int(time.time())
     app.include_router(telemetry.router)

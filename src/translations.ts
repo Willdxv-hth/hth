@@ -40,6 +40,7 @@ export const translations: Record<string, TranslationRow> = {
   'Full': ['Повні','भरी है','Полные','Plein'],
   'Wait for stock': ['Зачекай на запаси','स्टॉक की प्रतीक्षा करें','Дождись запасов','Attendez le stock'],
   'Max level': ['Найвищий рівень','अधिकतम स्तर','Максимальный уровень','Niveau maximum'],
+  'We save your ticket and email your message and optional reply address to Santadventure support.': ['Ми зберігаємо запит і надсилаємо повідомлення та вказану адресу для відповіді підтримці Santadventure.', 'हम टिकट सहेजते हैं और आपका संदेश व वैकल्पिक ईमेल पता Santadventure सहायता को भेजते हैं।', 'Мы сохраняем заявку и отправляем сообщение и указанный адрес для ответа поддержке Santadventure.', 'Nous enregistrons la demande et envoyons votre message et votre adresse de réponse facultative par e-mail au support Santadventure.'],
   'Support': ['Підтримка', 'सहायता', 'Поддержка', 'Assistance'],
   'Send a support request': ['Надіслати запит до підтримки', 'सहायता अनुरोध भेजें', 'Написать в поддержку', 'Contacter l’assistance'],
   'Message': ['Повідомлення', 'संदेश', 'Сообщение', 'Message'],

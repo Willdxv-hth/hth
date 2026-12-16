@@ -270,3 +270,18 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; box
   .cabinet-nav button[title] svg { display: none; }
   .cabinet-nav .date-badge { max-width: 95px; overflow-wrap: anywhere; }
 }
+
+.adventure:not(.high-contrast) .cabinet {
+  --casing: #174ea4;
+  --casing-dark: #092355;
+  --casing-edge: #91caff;
+  --hardware: #deecff;
+}
+.adventure:not(.high-contrast) :is(.screen-readout,.dispatch-note) { background: #0b2454; }
+.adventure:not(.high-contrast) :is(.date-badge,.reset-key,.btn-primary) {
+  background: #bc1533;
+  color: white;
+  border-color: #ff99ab;
+}
+.adventure:not(.high-contrast) :is(.date-badge,.reset-key,.btn-primary):enabled:hover { background: #9a0d29; }
+.menu-options a.btn { text-decoration: none; }

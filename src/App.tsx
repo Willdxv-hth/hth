@@ -359,7 +359,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
     }} className={`cabinet ${display.expanded ? 'cabinet-expanded' : ''}`} aria-label={t('Game display')}>
       <header className="cabinet-head" inert={showingPanel || undefined}>
         <button type="button" className="brand" onClick={practice ? () => open('pause') : showMenu} aria-label={t('Game menu')}>
-          <Badge/><span><strong>{t('Santa’s 25 Days')}</strong><small>{t('The Great Delivery Adventure')}</small></span>
+          <Badge/><span><strong>Santadventure</strong><small>{t('Santa’s 25 Days of Christmas')}</small></span>
         </button>
         <div className="cabinet-tools">
           <button className="frame-key reset-key" onClick={() => open('reset')}>{t('Reset Game')}</button>
@@ -454,6 +454,8 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
               <button className="btn btn-primary" onClick={play}>{t('Resume Adventure')}</button>
               <button className="btn" onClick={() => open('settings')}>{t('Accessibility')}</button>
               <button className="btn" onClick={() => open('help')}>{t('How to Play')}</button>
+              {!import.meta.env.VITE_OFFLINE_BUILD && <a className="btn" href="../">Santadventure home</a>}
+              {!import.meta.env.VITE_OFFLINE_BUILD && <a className="btn" href="../support/">{t('Support')}</a>}
               {!practice && <button className="btn" onClick={showMenu}>{t('Main Menu')}</button>}
             </div>}
             {panel === 'reset' && <>

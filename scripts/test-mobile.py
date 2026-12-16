@@ -23,7 +23,7 @@ class ArtifactHandler(SimpleHTTPRequestHandler):
 
 
 def check(browser: Browser, base: str, standalone: bool, width: int, height: int, api: str | None):
-    url = base + ("/play.html" if standalone else "/hosted/")
+    url = base + ("/play.html" if standalone else "/hosted/play/")
     context = browser.new_context(
         viewport={"width": width, "height": height}, is_mobile=True,
         has_touch=True, device_scale_factor=1, locale="en-GB",

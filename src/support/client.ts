@@ -22,7 +22,7 @@ interface Submission {
 }
 
 export function submitTicket(body: Submission) {
-  return request<Receipt>('/v1/support/tickets', { method: 'POST', body })
+  return request<Receipt>('/v1/support/tickets?email_copy=true', { method: 'POST', body })
 }
 
 export function checkTicket(reference: string) {

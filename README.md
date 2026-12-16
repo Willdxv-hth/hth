@@ -1,12 +1,8 @@
-# Santa’s 25 Days of Christmas
+# Santadventure
 
-**The Great Delivery Adventure**
+[Home](https://santadventure.org/) · [Play Santa’s 25 Days of Christmas](https://santadventure.org/play/) · [Player support](https://santadventure.org/support/) · [Owner dashboard](https://santadventure.org/dashboard/)
 
-## Play online
-
-[Play Santa’s 25 Days of Christmas](https://willdxv-hth.github.io/hth/play/) · [Owner dashboard](https://willdxv-hth.github.io/hth/dashboard/)
-
-The original `/hth/` and `/hth/#dashboard` bookmarks still work. Both new paths are served by this repository’s Pages workflow.
+The homepage and player support live in `src/site`. Configure the server-side mailbox using the [setup guide](docs/live-dashboard.md). Keep credentials in the private backend environment.
 
 Enable hosting in the repository’s **Settings → Pages**, with **Build and deployment → Source** set to **GitHub Actions**. The site then builds, tests, and deploys automatically when changes land on `main`. The **Deploy GitHub Pages** workflow can also be run manually from the repository’s Actions tab.
 

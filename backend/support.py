@@ -104,16 +104,16 @@ def mail_enabled(settings: Settings) -> bool:
 
 
 @router.post("/v1/support/tickets", status_code=201)
-def create_ticket(submission: TicketSubmission, request: Request) -> Receipt:
+def create_ticket(submission: TicketSubmission, request: Request, email_copy: bool = False) -> Receipt:
     settings = request.app.state.settings
     now = request.app.state.clock()
     request_id = str(submission.request_id)
     with connect(settings) as db:
         db.execute("""INSERT INTO support_tickets
-            (reference, request_id, created_at, message, reply_email, delivery_status, next_attempt_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(request_id) DO NOTHING""",
+            (reference, request_id, created_at, message, reply_email, delivery_status, next_attempt_at, email_copy)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(request_id) DO NOTHING""",
             (new_reference(), request_id, now, submission.message, submission.reply_email,
-             "queued" if mail_enabled(settings) else "disabled", now))
+             "queued" if mail_enabled(settings) else "disabled", now, email_copy))
         row = db.execute("SELECT * FROM support_tickets WHERE request_id = ?", (request_id,)).fetchone()
         if row["message"] != submission.message or row["reply_email"] != submission.reply_email:
             raise HTTPException(409, "Request ID already used")
@@ -152,13 +152,21 @@ def prune_support(db: sqlite3.Connection, now: int, retention_days: int) -> None
     db.execute("DELETE FROM support_tickets WHERE created_at <= ?", (now - retention_days * 86400,))
 
 
-def send_notification(settings: Settings, reference: str) -> None:
+def send_notification(settings: Settings, reference: str, body: str | None = None,
+                      reply_email: str | None = None) -> None:
     message = EmailMessage()
     message["From"] = settings.smtp_from_address
     message["To"] = settings.smtp_to_address
-    message["Subject"] = f"Santa's 25 Days support request {reference}"
-    # No player address, free text, or dashboard credentials leave the ticket database.
-    message.set_content(f"Open the owner dashboard to read support request {reference}.")
+    message["Subject"] = f"Santadventure support - {reference}"
+    if body is None:
+        # Older forms promised that the message would stay in the dashboard.
+        message.set_content(f"Open the owner dashboard to read support request {reference}.")
+    else:
+        if reply_email:
+            message["Reply-To"] = reply_email
+        message.set_content(f"Ticket {reference} | https://santadventure.org/dashboard/\n"
+                            f"Unverified reply address: {reply_email or 'None supplied'}\n\n"
+                            f"Player message:\n{body}")
     context = ssl.create_default_context()
     if settings.smtp_security == "ssl":
         smtp = smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=10, context=context)
@@ -184,12 +192,15 @@ def process_notifications(settings: Settings, now: int) -> None:
                 WHERE reference = (SELECT reference FROM support_tickets
                     WHERE delivery_status IN ('queued', 'retry') AND next_attempt_at <= ?
                     ORDER BY next_attempt_at LIMIT 1)
-                RETURNING reference, attempts""", (lease, now + 300, now)).fetchone()
+                RETURNING reference, attempts, email_copy, message, reply_email""", (lease, now + 300, now)).fetchone()
         if row is None:
             return
         status, next_attempt = "sent", now
         try:
-            send_notification(settings, row["reference"])
+            if row["email_copy"]:
+                send_notification(settings, row["reference"], row["message"], row["reply_email"])
+            else:
+                send_notification(settings, row["reference"])
         except (OSError, ValueError, MessageError, RuntimeError):
             # SMTPException derives from OSError. Do not store provider errors or credentials.
             attempt = row["attempts"]

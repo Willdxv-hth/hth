@@ -2,26 +2,24 @@
   min-height: 100svh;
   padding: 30px clamp(14px, 4vw, 56px) 22px;
   color: #f4ead2;
-  background: radial-gradient(ellipse at 86% 0%, #29473b 0%, transparent 46%), #102422;
+  background: radial-gradient(ellipse at 86% 0%, #153d79 0%, transparent 46%), #07183e;
   font-size: 13px;
   line-height: 1.6;
   color-scheme: dark;
 }
 .live-dashboard *, .live-dashboard *::before, .live-dashboard *::after { box-sizing: border-box; }
 .live-dashboard__shell { width: min(1280px, 100%); min-width: 0; margin: 0 auto; }
-.live-dashboard__header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 24px; border-bottom: 1px solid #486253; }
+.live-dashboard__header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 24px; border-bottom: 1px solid #3c63a3; }
 .live-dashboard__brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.live-dashboard__mark { width: 52px; height: 52px; flex: 0 0 auto; display: grid; place-items: center; color: #f0cc8b; border: 1px solid #927f59; background: #223c31; box-shadow: inset 0 0 0 4px #152d26; }
-.live-dashboard__mark svg { width: 34px; height: 34px; }
 .live-dashboard__eyebrow { display: block; color: #dfbf83; text-transform: uppercase; font-size: 10px; font-weight: 600; letter-spacing: .1em; line-height: 1.5; }
 .live-dashboard__brand h1 { font-size: clamp(23px, 3.2vw, 32px); font-weight: 500; line-height: 1.25; letter-spacing: -.04em; margin-top: 2px; }
 .live-dashboard__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; flex: 0 0 auto; }
-.live-dashboard__button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid #6d8870; padding: 10px 15px; background: #264236; color: #fff2d3; font: 600 12px/1.5 var(--mono, monospace); text-decoration: none; text-align: center; cursor: pointer; box-shadow: 0 2px 0 #081b14; }
+.live-dashboard__button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid #6d8870; padding: 10px 15px; background: #163666; color: #fff2d3; font: 600 12px/1.5 var(--mono, monospace); text-decoration: none; text-align: center; cursor: pointer; box-shadow: 0 2px 0 #081b14; }
 .live-dashboard__button:hover:not(:disabled) { background: #355a45; border-color: #c4bb8e; }
-.live-dashboard__button--quiet { border-color: transparent; background: transparent; box-shadow: none; color: #c3d4bf; }
+.live-dashboard__button--quiet { border-color: transparent; background: transparent; box-shadow: none; color: #e0ebff; }
 .live-dashboard__button--quiet:hover { background: #233e31; }
-.live-dashboard__button--primary { background: #e4c18b; color: #1b3328; border-color: #f8dfb0; box-shadow: 0 3px #7c6e43; }
-.live-dashboard__button--primary:hover:not(:disabled) { background: #f7d8a4; }
+.live-dashboard__button--primary { background: #d51c39; color: white; border-color: #ff8d9f; box-shadow: 0 3px #9d0b2f; }
+.live-dashboard__button--primary:hover:not(:disabled) { background: #a7102d; }
 .live-dashboard__button:disabled { cursor: wait; opacity: .6; }
 .live-dashboard :is(a, button, input, [tabindex]):focus-visible { outline: 3px solid #f4d091; outline-offset: 4px; }
 .live-dashboard__intro { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 32px 0 24px; }
@@ -32,13 +30,13 @@
 .live-dashboard__sync-label i { display: inline-block; height: 7px; width: 7px; background: #d6ad6c; border-radius: 50%; }
 .live-dashboard__sync--connected .live-dashboard__sync-label { color: #b9e1b6; }
 .live-dashboard__sync--connected .live-dashboard__sync-label i { background: #b1d8a7; box-shadow: 0 0 0 4px #b1d8a71a; }
-.live-dashboard__gate { display: grid; grid-template-columns: 1.15fr 1fr; max-width: 1080px; min-height: 390px; margin: 56px auto 64px; border: 1px solid #58705c; background: #183229; box-shadow: 0 12px 35px #071c1a40; }
+.live-dashboard__gate { display: grid; grid-template-columns: 1.15fr 1fr; max-width: 1080px; min-height: 390px; margin: 56px auto 64px; border: 1px solid #5174ac; background: #0e2650; box-shadow: 0 12px 35px #071c1a40; }
 .live-dashboard__gate-copy { padding: clamp(24px, 4vw, 48px); }
 .live-dashboard__gate h2 { font-size: clamp(26px, 3.8vw, 40px); line-height: 1.16; font-weight: 500; letter-spacing: -.05em; margin: 12px 0 22px; }
-.live-dashboard__gate-copy > p { margin-bottom: 20px; color: #c1d0bc; max-width: 55ch; }
+.live-dashboard__gate-copy > p { margin-bottom: 20px; color: #d3e4ff; max-width: 55ch; }
 .live-dashboard__gate-copy .live-dashboard__muted { color: #a4b8a7; font-size: 11px; }
 .live-dashboard__gate-copy > .live-dashboard__button { margin-top: 4px; }
-.live-dashboard__gate-detail, .live-dashboard__login { min-width: 0; border-left: 1px solid #58705c; padding: clamp(24px, 4vw, 42px); background: #203a2f; }
+.live-dashboard__gate-detail, .live-dashboard__login { min-width: 0; border-left: 1px solid #5174ac; padding: clamp(24px, 4vw, 42px); background: #132e60; }
 .live-dashboard__gate-detail h3, .live-dashboard__login h3 { font-weight: 500; font-size: 18px; letter-spacing: -.03em; line-height: 1.5; margin-bottom: 24px; }
 .live-dashboard__gate-detail ul { display: grid; gap: 16px; padding-left: 18px; color: #d8e1c9; }
 .live-dashboard__gate-detail li::marker { color: #e4c18b; }
@@ -93,7 +91,6 @@
 .live-dashboard__activity--paused { color: #e4c58d; }
 .live-dashboard__table-note { font-size: 10px; color: #b9c8a8; margin-top: 15px; }
 .live-dashboard__empty--sessions { text-align: center; display: grid; justify-items: center; gap: 12px; padding: 28px 10px 38px; margin: 0; }
-.live-dashboard__empty--sessions .live-dashboard__mark { opacity: .65; margin-bottom: 8px; }
 .live-dashboard__empty h4 { font-size: 16px; color: #dfdfbd; font-weight: 500; margin: 0; }
 .live-dashboard__empty--sessions p { max-width: 45ch; }
 .live-dashboard__footer { display: flex; align-items: baseline; justify-content: space-between; gap: 25px; padding-top: 25px; margin-top: 34px; border-top: 1px solid #405b48; color: #98af97; font-size: 10px; }
@@ -109,8 +106,6 @@
   .live-dashboard { padding-top: 20px; }
   .live-dashboard__header { align-items: flex-start; flex-wrap: wrap; gap: 16px; padding-bottom: 18px; }
   .live-dashboard__brand { gap: 10px; }
-  .live-dashboard__brand .live-dashboard__mark { width: 44px; height: 44px; }
-  .live-dashboard__brand .live-dashboard__mark svg { width: 29px; height: 29px; }
   .live-dashboard__brand .live-dashboard__eyebrow { font-size: 9px; letter-spacing: .05em; }
   .live-dashboard__actions { justify-content: flex-start; width: 100%; gap: 8px; }
   .live-dashboard__actions .live-dashboard__button { flex: 1 1 auto; }
@@ -119,7 +114,7 @@
   .live-dashboard__sync { width: 100%; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 16px; padding: 13px; border: 1px solid #4c6851; background: #1d372a; }
   .live-dashboard__sync-label { justify-content: flex-start; }
   .live-dashboard__gate { grid-template-columns: minmax(0, 1fr); margin: 30px auto; }
-  .live-dashboard__gate-detail, .live-dashboard__login { border-left: 0; border-top: 1px solid #58705c; }
+  .live-dashboard__gate-detail, .live-dashboard__login { border-left: 0; border-top: 1px solid #5174ac; }
   .live-dashboard__gate h2 { font-size: 31px; }
   .live-dashboard__breakdowns { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .live-dashboard__panel { padding: 18px; }

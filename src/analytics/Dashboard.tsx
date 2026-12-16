@@ -1,3 +1,4 @@
+import { Badge } from '../art'
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react'
 import { gameLink } from '../routes'
 import { regions } from '../data/regions'
@@ -27,16 +28,11 @@ function regionName(day: number) {
   return regions[day - 1]?.name ?? `Region ${day}`
 }
 
-function DashboardMark() {
-  return <span className="live-dashboard__mark" aria-hidden="true">
-    <svg viewBox="0 0 32 32" fill="none"><path d="M16 3v26M4.7 9.5l22.6 13M4.7 22.5l22.6-13M12 6l4 4 4-4M12 26l4-4 4 4M5 14l5-1-1-5M27 18l-5 1 1 5M5 18l5 1-1 5M27 14l-5-1 1-5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
-  </span>
-}
-
 function DashboardHeader({ signedIn, signingOut, onSignOut }: { signedIn: boolean; signingOut: boolean; onSignOut: () => void }) {
   return <header className="live-dashboard__header">
-    <div className="live-dashboard__brand"><DashboardMark/><div><span className="live-dashboard__eyebrow">Santa’s 25 Days · Owner dashboard</span><h1>Live dispatch</h1></div></div>
+    <div className="live-dashboard__brand"><Badge/><div><span className="live-dashboard__eyebrow">Santadventure · Owner dashboard</span><h1>Live dispatch</h1></div></div>
     <nav className="live-dashboard__actions" aria-label="Dashboard navigation">
+      <a className="live-dashboard__button live-dashboard__button--quiet" href="../">Home</a>
       <a className="live-dashboard__button live-dashboard__button--quiet" href={gameLink(window.location.pathname)}>Back to game <span aria-hidden="true">↗</span></a>
       {signedIn && <button className="live-dashboard__button" type="button" onClick={onSignOut} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>}
     </nav>
@@ -209,7 +205,7 @@ export function Dashboard() {
         {!accessDenied && !signingOut && <TicketInbox token={token} onExpired={sessionExpired}/>}
       </>}
 
-      <footer className="live-dashboard__footer"><span>Santa’s 25 Days · Live dispatch</span><p>Activity records contain device type, region, mode and progress. They do not contain player names, email addresses or full saves.</p></footer>
+      <footer className="live-dashboard__footer"><span>Santadventure · Live dispatch</span><p>Activity records contain device type, region, mode and progress. They do not contain player names, email addresses or full saves.</p></footer>
     </div>
   </main>
 }
@@ -245,7 +241,7 @@ function LiveOverview({ snapshot }: { snapshot: DashboardSnapshot }) {
 
     <History snapshot={snapshot}/>
     <section className="live-dashboard__panel live-dashboard__sessions" aria-labelledby="dashboard-sessions"><div className="live-dashboard__session-heading"><div className="live-dashboard__panel-heading"><span className="live-dashboard__eyebrow">On the map</span><h3 id="dashboard-sessions">Active sessions</h3></div><span className="live-dashboard__session-count">{number.format(snapshot.active_sessions)} active</span></div>
-      {snapshot.sessions.length ? <><div className="live-dashboard__table-scroll" role="region" aria-label="Active sessions table" tabIndex={0}><table><thead><tr><th scope="col">Session</th><th scope="col">Region</th><th scope="col">Activity</th><th scope="col">Presents</th><th scope="col">Progress</th><th scope="col">Last seen</th></tr></thead><tbody>{snapshot.sessions.map(item => <tr key={item.session_id}><th scope="row"><span className="live-dashboard__session-id" title={item.session_id}>{item.session_id.slice(0, 8)}</span><span className="live-dashboard__cell-detail">{deviceLabels[item.device]}</span></th><td><span>Day {item.day}</span><span className="live-dashboard__cell-detail">{regionName(item.day)}</span></td><td><span className={`live-dashboard__activity live-dashboard__activity--${item.activity}`}>{item.activity}</span><span className="live-dashboard__cell-detail">{item.mode === 'demo' ? 'Demo' : 'Authentic'} · {item.language.toUpperCase()}</span></td><td><span>{number.format(item.delivered)}</span><span className="live-dashboard__cell-detail">{rate.format(item.rate)} /s</span></td><td><span>{item.completed_regions}/25 complete</span><span className="live-dashboard__cell-detail">{number.format(item.hubs)} {item.hubs === 1 ? 'hub' : 'hubs'}</span></td><td><time dateTime={item.last_seen} title={new Date(item.last_seen).toLocaleString()}>{age(item.last_seen, snapshot.generated_at)}</time></td></tr>)}</tbody></table></div>{snapshot.truncated && <p className="live-dashboard__table-note">Showing the 100 most recently active sessions. Summary counts include every active session.</p>}</> : <div className="live-dashboard__empty live-dashboard__empty--sessions"><DashboardMark/><h4>No active sessions right now</h4><p>New activity appears here when someone interacts with the game.</p></div>}
+      {snapshot.sessions.length ? <><div className="live-dashboard__table-scroll" role="region" aria-label="Active sessions table" tabIndex={0}><table><thead><tr><th scope="col">Session</th><th scope="col">Region</th><th scope="col">Activity</th><th scope="col">Presents</th><th scope="col">Progress</th><th scope="col">Last seen</th></tr></thead><tbody>{snapshot.sessions.map(item => <tr key={item.session_id}><th scope="row"><span className="live-dashboard__session-id" title={item.session_id}>{item.session_id.slice(0, 8)}</span><span className="live-dashboard__cell-detail">{deviceLabels[item.device]}</span></th><td><span>Day {item.day}</span><span className="live-dashboard__cell-detail">{regionName(item.day)}</span></td><td><span className={`live-dashboard__activity live-dashboard__activity--${item.activity}`}>{item.activity}</span><span className="live-dashboard__cell-detail">{item.mode === 'demo' ? 'Demo' : 'Authentic'} · {item.language.toUpperCase()}</span></td><td><span>{number.format(item.delivered)}</span><span className="live-dashboard__cell-detail">{rate.format(item.rate)} /s</span></td><td><span>{item.completed_regions}/25 complete</span><span className="live-dashboard__cell-detail">{number.format(item.hubs)} {item.hubs === 1 ? 'hub' : 'hubs'}</span></td><td><time dateTime={item.last_seen} title={new Date(item.last_seen).toLocaleString()}>{age(item.last_seen, snapshot.generated_at)}</time></td></tr>)}</tbody></table></div>{snapshot.truncated && <p className="live-dashboard__table-note">Showing the 100 most recently active sessions. Summary counts include every active session.</p>}</> : <div className="live-dashboard__empty live-dashboard__empty--sessions"><Badge/><h4>No active sessions right now</h4><p>New activity appears here when someone interacts with the game.</p></div>}
     </section>
   </div>
 }

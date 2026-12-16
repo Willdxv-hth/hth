@@ -36,13 +36,15 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 export function Badge() {
-  return <svg viewBox="0 0 48 48" width="45" height="45" shapeRendering="crispEdges" aria-hidden="true">
-    <path fill="#c7a778" d="M7 0h34v4h4v4h3v32h-4v5h-5v3H8v-3H4v-5H0V8h4V4h3z"/>
-    <path fill="#284941" d="M8 3h32v4h4v33h-4v4H8v-4H4V8h4z"/>
-    <path fill="#c93b43" d="M21 9h12v4h4v9h-4v-5h-5v6H14v-5h4v-5h3z"/>
-    <path fill="#fbf4d9" d="M32 21h7v6h-7zM13 21h17v5H13zm2 9h5v-3h7v3h4v6h-4v5h-9v-4h-4z"/>
-    <path fill="#efb496" d="M17 26h11v5H17z"/><path fill="#202826" d="M19 26h2v2h-2zM25 26h2v2h-2z"/>
-    <path fill="#e0b578" d="M8 12h3v3H8zm29 20h3v3h-3zM9 36h2v2H9z"/>
+  return <svg viewBox="0 0 32 32" width="45" height="45" shapeRendering="crispEdges" aria-hidden="true">
+ <path fill="#0a2355" d="M10 1h13v2h3v2h2v3h2v2h2v6h-2v2h-2v6h-2v3h-3v2h-3v2H10v-2H7v-2H4v-3H2v-6H0v-7h2V9h2V6h2V4h4z"/>
+ <path fill="#ed2343" d="M6 10V7h2V5h4V3h10v2h3v2h1v2h-3V8h-3v2z"/>
+ <path fill="#ff7782" d="M9 6h5V4h5v2h-5v2H9z"/>
+ <path fill="#fff" d="M2 12h21v4H2zm24-1h4v5h-4zM4 17h20v7h-2v2h-3v2h-8v-2H8v-2H4z"/>
+ <path fill="#bbdcff" d="M2 15h21v1H2zm24-1h4v2h-4zM4 21h2v2h2v2h3v2h8v-2h3v-2h2v-5h2v5h-2v2h-3v2h-2v2h-8v-2H8v-2H6v-2H4z"/>
+ <path fill="#ffba8e" d="M6 16h16v5H6z"/>
+ <path fill="#0a2355" d="M8 16h2v3H8zm10 0h2v3h-2zm-7 6h6v2h-6z"/>
+ <path fill="#ff6e69" d="M6 19h4v2H6zm12 0h4v2h-4zm-6 0h4v3h-4z"/>
   </svg>
 }
 

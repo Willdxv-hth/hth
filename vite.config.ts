@@ -19,8 +19,13 @@ export default defineConfig(({ mode }) => {
     build: {
       chunkSizeWarningLimit: 1600,
       rollupOptions: {
-        input: ['index.html', 'play/index.html', 'dashboard/index.html'],
-        output: { manualChunks: { phaser: ['phaser'] } },
+        input: ['index.html', 'play/index.html', 'support/index.html', 'dashboard/index.html'],
+        output: {
+          manualChunks(id) {
+            if (id.includes('commonjsHelpers')) return 'helpers'
+            if (id.includes('/node_modules/phaser/')) return 'phaser'
+          },
+        },
       },
     },
   }

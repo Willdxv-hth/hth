@@ -27,6 +27,26 @@ class SupportTests(ApiTestCase):
         self.app.state.settings = settings
         return settings
 
+    def test_email_copy_to_fixed_recipient(self):
+        settings = self.configure_mail()
+        for address in ("player@example.org", None):
+            payload = self.submission(message="Help with a present 🎁", reply_email=address)
+            result = self.client.post("/v1/support/tickets?email_copy=true", json=payload)
+            reference = result.json()["reference"]
+            with patch("backend.support.smtplib.SMTP") as smtp:
+                process_notifications(settings, self.record(reference)["created_at"])
+                mail = smtp.return_value.send_message.call_args.args[0]
+                self.assertEqual(mail["To"], "owner@example.org")
+                self.assertEqual(mail["Reply-To"], address)
+                self.assertIn(payload["message"], mail.get_content())
+                self.assertIn(reference, mail["Subject"])
+
+    def test_retry_does_not_change_original_disclosure(self):
+        payload = self.submission()
+        reference = self.submit(payload)["reference"]
+        self.client.post("/v1/support/tickets?email_copy=true", json=payload)
+        self.assertEqual(self.record(reference)["email_copy"], 0)
+
     def test_submission_returns_reference_survives_smtp_unconfigured_and_is_idempotent(self):
         payload = self.submission()
         receipt = self.submit(payload)

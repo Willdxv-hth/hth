@@ -6,7 +6,7 @@ function statusCode(error: unknown) {
   return error && typeof error === 'object' && 'status' in error ? error.status : undefined
 }
 
-export function SupportPanel() {
+export function SupportPanel({ standalone = false }: { standalone?: boolean }) {
   const { t } = useI18n()
   const [pending, setPending] = useState(false)
   const [reference, setReference] = useState('')
@@ -20,6 +20,7 @@ export function SupportPanel() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending) return
+    setReceived('')
     const body = message.trim()
     const email = replyEmail.trim()
     if (body.length < 5) {
@@ -67,8 +68,8 @@ export function SupportPanel() {
   }
 
   return <fieldset className="access-panel-section support-panel">
-    <legend>{t('Support')}</legend>
-    <details>
+    <legend>{standalone ? 'Contact Santadventure' : t('Support')}</legend>
+    <details open={standalone || undefined}>
       <summary>{t('Send a support request')}</summary>
       <form onSubmit={submit}>
         <label>{t('Message')}
@@ -80,7 +81,8 @@ export function SupportPanel() {
           <input type="email" autoComplete="email" maxLength={254} value={replyEmail} disabled={pending}
             onChange={event => setReplyEmail(event.currentTarget.value)} />
         </label>
-        <button className="access-button" type="submit" disabled={pending}>{t('Send request')}</button>
+        <p>{t('We save your ticket and email your message and optional reply address to Santadventure support.')}</p>
+        <button className="access-button" type="submit" disabled={pending}>{pending ? '…' : t('Send request')}</button>
         {error && <p role="alert">{t(error)}</p>}
         <div role="status">{received && t('Request received. Save your reference: {reference}', { reference: received })}</div>
       </form>
@@ -89,7 +91,7 @@ export function SupportPanel() {
       <summary>{t('Check request status')}</summary>
       <form onSubmit={lookup}>
         <label>{t('Ticket reference')}
-          <input required maxLength={32} value={reference} autoCapitalize="characters" spellCheck={false}
+          <input required disabled={pending} maxLength={32} value={reference} autoCapitalize="characters" spellCheck={false}
             onChange={event => { setReference(event.currentTarget.value); setLookupResult('') }} />
         </label>
         <button className="access-button" type="submit" disabled={pending}>{t('Check status')}</button>

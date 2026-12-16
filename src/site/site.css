@@ -1,0 +1,141 @@
+:root {
+  --night:#081c49; --red:#db1634; --blue:#1454b6; --ice:#eff7ff;
+  --display:'Lilita One',sans-serif;
+  font: 600 17px/1.55 'Nunito Sans Variable',sans-serif;
+  color:var(--night); background:var(--ice);
+  scroll-behavior:smooth;
+}
+* { box-sizing:border-box }
+body,h1,h2,h3,p { margin:0 }
+a { color:inherit; text-underline-offset:4px }
+button,input,textarea { font:inherit }
+button,summary { cursor:pointer }
+:focus-visible { outline:3px solid #f4a718; outline-offset:4px }
+.bound { width:min(1180px,89%); margin:auto }
+.site-head { background:white; position:relative; z-index:2 }
+.site-head .bound,footer .bound,nav,.logo,.primary,.secondary,.ctas,.kicker,.tip,.tip a,.stamp {
+  display:flex; align-items:center
+}
+.site-head .bound { min-height:84px; justify-content:space-between; gap:24px }
+.site-head a,footer a,.ctas a,.tip a { text-decoration:none }
+.logo { gap:9px; font:normal clamp(24px,2.35vw,36px)/1 var(--display); letter-spacing:-.8px }
+.logo>span { color:var(--red) }
+.logo>span>span { color:var(--night) }
+.logo img { transition:transform .24s }
+.logo:hover img { transform:rotate(-12deg) scale(1.1) }
+nav { gap:clamp(20px,3.2vw,46px); margin-left:auto; margin-right:2vw; font-weight:850 }
+nav a { position:relative; padding:10px 0 }
+nav a::after { content:''; position:absolute; left:0; right:0; bottom:4px; height:3px; background:var(--red); transform:scaleX(0); transition:transform .2s; border-radius:6px }
+nav a:is([aria-current],:hover) { color:var(--red) }
+nav a:is([aria-current],:hover)::after { transform:scaleX(1) }
+.primary,.secondary,.support-panel button {
+  justify-content:center; gap:11px; padding:0 27px; min-height:56px; border-radius:14px;
+  color:white; font-size:19px; font-weight:900; transition:transform .2s,background .2s;
+}
+.primary,.support-panel button { border:0; background:var(--red); box-shadow:0 5px 0 #950e2c,inset 0 2px #ffffff45 }
+.primary span { font-size:.8em }
+.site-head .primary { min-height:44px; padding-inline:23px; font-size:17px; border-radius:11px; margin-bottom:4px }
+.secondary { border:2px solid #a7ceff; background:#091b4dbf }
+.primary:hover,.support-panel button:hover { background:#ee2340; transform:translateY(-3px) }
+.secondary:hover { background:#1a4385; transform:translateY(-3px) }
+.primary:active,.support-panel button:active { transform:translateY(3px) }
+.winter,.help-banner {
+  background:linear-gradient(90deg,#020a30a1,transparent 61%),url('./flight.png') center center/cover no-repeat,#030e39;
+  color:white; position:relative; overflow:hidden;
+}
+.winter .bound { min-height:clamp(540px,42vw,750px); display:flex; align-items:center; padding:58px 0 76px }
+.hero-copy { animation:arrive .65s ease-out both; position:relative; z-index:1 }
+.kicker { font-size:14px; gap:10px; color:#afdfff; font-weight:900; text-transform:uppercase; letter-spacing:2.2px }
+h1,h2,h3 { font-family:var(--display); line-height:1; font-weight:400 }
+h1 { font-size:clamp(54px,6vw,94px); letter-spacing:-.023em; text-shadow:0 5px 0 #143d81; margin:16px 0 19px }
+h1 span { color:#a6deff }
+.hero-copy p { max-width:min(440px,40vw); font-size:clamp(17px,1.4vw,21px); color:#ebf5ff; text-shadow:0 2px 5px #000 }
+.ctas { gap:17px; margin:26px 0 19px }
+.hero-copy small { color:#d3e3ff; font-weight:750 }
+.hero-copy b { margin-inline:8px; color:#ffbd53 }
+.winter::after { content:''; position:absolute; inset:auto 0 -1px; height:26px; background:var(--ice); clip-path:polygon(0 26%,8% 60%,19% 35%,32% 66%,47% 22%,64% 72%,76% 42%,90% 72%,100% 22%,100% 100%,0 100%) }
+.snowfall { position:absolute; inset:0; pointer-events:none }
+.snowfall i { position:absolute; top:-12px; background:white; aspect-ratio:1; animation:fall linear infinite }
+.snow-toggle { position:absolute; right:3%; bottom:36px; width:42px; height:42px; background:#06194bcb; border:1px solid #bcdcff; border-radius:50%; color:white; display:grid; place-items:center; z-index:1 }
+@keyframes fall { to { transform:translate(-50px,900px) rotate(180deg) } }
+@keyframes arrive { from { opacity:0; transform:translateY(18px) } }
+.guide { text-align:center; padding:52px 0 74px }
+h2 { font-size:clamp(34px,4vw,54px) }
+.guide h2::before,.guide h2::after { content:'✦'; color:var(--red); font:26px sans-serif; margin:0 18px; vertical-align:middle }
+.steps { display:grid; grid-template-columns:repeat(3,1fr); gap:26px; margin:36px 0 }
+.steps article,.form-card { background:white; border:1px solid #d5e7ff; border-radius:24px; box-shadow:0 6px 0 #d7e7fc; padding:32px }
+.steps article { transition:transform .24s }
+.steps article:hover { transform:translateY(-6px) }
+.stamp { margin:0 auto 22px; position:relative; width:68px; height:68px; border-radius:20px; background:#e2efff; color:var(--blue); justify-content:center; transform:rotate(-6deg) }
+.steps article:nth-child(2) .stamp { background:#ffe6eb; color:var(--red); transform:rotate(5deg) }
+.stamp b { position:absolute; top:-7px; right:-10px; width:27px; border-radius:50%; background:var(--night); color:white; font-weight:900 }
+h3 { font-size:27px; margin-bottom:10px }
+.steps p,.help-grid p { color:#42597a }
+.tip { background:#ddecff; padding:25px; border-radius:19px; gap:20px; text-align:left }
+.tip svg { flex:none }
+.tip a { flex:none; gap:6px; font-weight:900; color:#12479b }
+footer { background:#091c47; color:white; font-size:15px }
+footer .bound { gap:28px; padding:34px 0; flex-wrap:wrap }
+footer .logo { margin-right:auto; font-size:26px }
+footer .logo>span { color:#ff7181 }
+footer .logo>span>span { color:white }
+footer a:hover,.tip a:hover { text-decoration:underline }
+.help-banner { padding:44px 0 56px; background-position:center 28%; background-size:cover }
+.help-banner h1 { font-size:clamp(40px,5vw,72px); margin:0 0 14px }
+.help-banner p { width:45% }
+.help-grid { display:grid; grid-template-columns:1.35fr 1fr; gap:6%; padding:54px 0 80px; align-items:start }
+.help-grid h2,.support-panel legend { font:34px/1.2 var(--display); padding:0; margin-bottom:15px }
+.form-card { animation:arrive .4s ease-out; min-width:0 }
+.support-panel { border:0; padding:0; min-width:0; margin:0 }
+.help-grid details { border-bottom:1px solid #cbdef5 }
+.help-grid summary { padding:17px 0; font-weight:850; color:var(--blue) }
+.help-grid details p { padding-bottom:16px; font-size:16px }
+.support-panel form,.support-panel label { display:grid; gap:8px; min-width:0; overflow-wrap:anywhere }
+.support-panel label { font-weight:850 }
+.support-panel input,.support-panel textarea { width:100%; min-width:0; background:#f6faff; border:1px solid #9fb8d7; padding:12px; border-radius:10px; font-size:16px; color:var(--night); font-weight:600; resize:vertical }
+.support-panel button { margin:12px 0 15px; min-height:48px; font-size:17px }
+.support-panel button:disabled { opacity:.6; cursor:wait }
+.support-panel [role=alert] { color:#b00022 }
+.support-panel [role=status]:not(:empty) { background:#e0f0ff; padding:14px; font-weight:850; margin-bottom:16px }
+@media(max-width:1050px) {
+  .winter { background-position:62% center }
+  .winter .bound { min-height:480px }
+  .hero-copy { text-shadow:0 1px 6px #001439 }
+  .steps article { padding:25px 17px }
+  .primary,.secondary { padding-inline:18px }
+}
+@media(max-width:850px) {
+  .site-head .bound { gap:10px; padding:10px 0 3px; flex-wrap:wrap }
+  .site-head nav { order:3; width:100%; justify-content:center; margin:0; font-size:16px }
+  .site-head .primary { padding-inline:14px; min-height:38px; font-size:15px }
+  .logo img { width:38px; height:38px }
+  .winter { background:linear-gradient(0deg,#030d34 0%,#030d34 47%,transparent 69%),url('./flight.png') 97% top/auto 50% no-repeat,#030d34 }
+  .winter .bound { min-height:0; justify-content:center; padding:clamp(228px,45vw,325px) 0 65px; text-align:center }
+  .kicker,.ctas { justify-content:center }
+  .kicker { font-size:11px; letter-spacing:1.3px }
+  .hero-copy p { margin:auto; max-width:480px }
+  .hero-copy h1 { font-size:clamp(40px,10vw,62px) }
+  .hero-copy small { font-size:13px }
+  .ctas { gap:12px }
+  .ctas a { min-height:48px; font-size:16px; border-radius:11px; padding:0 15px; gap:7px }
+  .snow-toggle { bottom:auto; top:12px; left:12px; width:36px; height:36px }
+  .steps,.help-grid { grid-template-columns:1fr; gap:26px }
+  .tip { flex-direction:column; text-align:center }
+  footer .bound { justify-content:center; gap:18px }
+  footer .logo { width:100%; justify-content:center; margin:0 }
+  .help-banner { background:linear-gradient(90deg,#03123f 2%,#041448d9 55%,#05144444),url('./flight.png') right 30%/cover; padding:32px 0 }
+  .help-banner p { width:80% }
+}
+@media(max-width:400px) {
+  .bound { width:93% }
+  .site-head .logo { gap:4px; font-size:21px }
+  .site-head .logo img { width:32px; height:32px }
+  .ctas a { padding:0 10px; font-size:15px }
+  .form-card { padding:18px }
+  footer .bound { gap:10px; font-size:13px }
+}
+@media(prefers-reduced-motion:reduce) {
+  :root { scroll-behavior:auto }
+  *,*::before,*::after { transition:none!important }
+  .hero-copy,.form-card { animation:none }
+}

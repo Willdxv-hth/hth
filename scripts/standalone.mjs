@@ -19,7 +19,7 @@ const { outputFiles } = await build({
 
 const javascript = outputFiles.find(file => file.path.endsWith('.js')).text
 const styles = outputFiles.find(file => file.path.endsWith('.css')).text
-const template = await readFile('index.html', 'utf8')
+const template = await readFile('play/index.html', 'utf8').then(html => html.replace('<link rel="icon" href="/santa.svg">', ''))
 const inline = [
   '<!-- Source and third-party notices are included with this distribution. -->',
   `<style>${styles.replace(/<\/style/gi, '<\\/style')}</style>`,
