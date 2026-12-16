@@ -6,6 +6,12 @@ The homepage and player support live in `src/site`. Configure the server-side ma
 
 Enable hosting in the repository’s **Settings → Pages**, with **Build and deployment → Source** set to **GitHub Actions**. The site then builds, tests, and deploys automatically when changes land on `main`. The **Deploy GitHub Pages** workflow can also be run manually from the repository’s Actions tab.
 
+## Hack the Halls
+
+Santa starts with a sack and three houses. Each regional hub adds another route that can deliver without him. By Christmas Day the challenge is keeping an entire network supplied.
+
+[Two-minute demo and judging guide](docs/judging.md) · [Git contributors](https://github.com/Willdxv-hth/hth/graphs/contributors) · [Commit history](https://github.com/Willdxv-hth/hth/commits/main/)
+
 ## Try the delivery loop
 
 In **Hackathon Demo → Early Game**, deliver 10 presents to Snowdrop Cottage. Select **Compare upgrades**. With 15 presents still to deliver, extra sleigh compartments let you finish in one full load. The elf crew instead cuts the time spent unloading. Reserve 25 candy canes for a hub after all three orders.
@@ -72,7 +78,7 @@ Run `npm run build:standalone` to rebuild the self-contained `play.html` from so
 
 ## First run and presentation
 
-A new browser starts in North Pole practice, even outside December. Follow the gold arrow around obstacles and use E, Space or touch beside the target. At the crooked tree, line the star up with the trunk, then tie it in place. Use **Skip Tutorial** to go straight to the game. **Tutorial → Replay Tutorial** returns to practice without changing your adventure. Practice has no live reporting. Finish or skip to return to your save.
+A new browser starts in North Pole practice, even outside December. The arrow points directly towards the goal. Walk around obstacles. Press E beside Bernard. Enter reveals the whole line or closes it once visible. In practice, press E at the doorstep to start unloading and at the workshop to refill. At the crooked tree, press E, move the star with the arrow keys and press Enter to tie it. Press Enter again to finish practice. Touch players can use the on-screen buttons. Use **Skip Tutorial** to go straight to the game. **Tutorial → Replay Tutorial** returns to practice without changing your adventure. Practice has no live reporting. Finish or skip to return to your save.
 
 Select **Next Objective** to review deliveries, tasks and optional finds. Tasks become mandatory on days 3–24. On Day 25 the objective opens Christmas Dispatch directly. Complete the first 24 regions and build at least six hubs to launch the Christmas Express. **Reset Game → Erase all gameplay** removes both adventures, their backups and onboarding for this browser origin. Export saves first. Preferences, exported files and server records stay intact. Close tabs running older versions before resetting.
 
@@ -83,3 +89,5 @@ For an offline presentation, take the generated `play.html` and `THIRD-PARTY-NOT
 Run `git log --oneline --graph -20` in a Git clone to inspect the history. A downloaded ZIP omits the commit history. Follow an action from `src/App.tsx` to `src/state/gameState.ts` and then `src/simulation/network.ts`. Comments there explain how the manual and timed deliveries share reward logic and how the warehouse protects manual deliveries. See `src/game/navigation.ts` for diagonal collision checks and `src/state/saveManager.ts` for protection against stale saves from another tab.
 
 Use the [unprompted playtest](docs/usability-playtest.md) to check how new players handle the first reward. Automated checks can verify the calculation, but only players can tell us whether the choice makes sense.
+
+For the keyboard and calendar browser check, install Python Playwright and Chromium on Linux, start the development server and run `python3 scripts/test-keyboard.py http://127.0.0.1:5173/play/` with the port shown by Vite. The test uses a temporary browser profile. See the [mobile test instructions](docs/live-dashboard.md#touch-controls-and-offline-browser-checks) for hosted and offline checks.
