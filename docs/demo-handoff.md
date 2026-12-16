@@ -6,9 +6,9 @@ Use Node 22 from the repository root. In the prepared cloud shell, first run
 `cd /workspace/hth` and `export PATH=/workspace/hth-tools/node_modules/.bin:$PATH npm_config_cache=/workspace/hth-tools/cache`.
 On a fresh checkout run `npm ci`. Start `npm run dev` and visit the address printed by Vite. Leave VITE_API_BASE_URL unset for a self-contained demonstration. Run `npm run build` for dist and `npm run build:standalone` for play.html.
 
-1. Start in a fresh browser profile or choose Tutorial → Replay Tutorial. From spawn, step left once and press E for Bernard. Close the dialogue. Walk five more steps left and one up. Choose Deliver and stay there until the sleigh empties.
-2. Go down one, right six, up two. Interact and refill. Down two, right seven and down three takes you beside the crooked tree. Complete the task and finish practice. The last prompt explains hubs, the Workshop and Calendar. Practice stops before hub construction.
-3. Open Advent Mode (or Play the demo before December). Early Game shows manual deliveries. Mid Game and Late Game show established networks. Choose Finale, select Next Objective → Christmas Dispatch and launch. Profiles replace demo progress. Export that save before switching if needed.
+1. Start in a fresh browser profile or choose Tutorial → Replay Tutorial. From spawn, step left once and press E for Bernard. Close the dialogue. Walk five more steps left and one up. Choose Deliver and press E to help unload, or let the timer work.
+2. Go down one, right six, up two. Interact and refill. Down two, right seven and down three takes you beside the crooked tree. Move the star right twice, tie it and finish practice. The last prompt explains hubs, the Workshop and Calendar. Practice stops before hub construction.
+3. Open Hackathon Demo (or Play the demo before December). Early Game shows manual deliveries. Compare upgrades after the first order. Choose Elf takeover and build the hub to watch new orders flow through the same route. Mid Game and Late Game show established networks. Choose Finale, then Launch Christmas Express. Profiles replace demo progress. Export that save before switching if needed.
 4. If local file navigation is blocked, serve the built site on an approved computer using `npm run preview` after the normal build. Rehearse on the actual presentation device. Keep a copy of the previous working build.
 
 [Practice](screenshots/tutorial.png) · [Dialogue](screenshots/bernard.png) · [Late game](screenshots/adventure.png)
