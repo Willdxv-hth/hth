@@ -1,4 +1,5 @@
 import React from 'react'
+import { isDashboard } from './routes'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import '@fontsource/ibm-plex-mono/latin-600.css'
@@ -14,10 +15,14 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 const Dashboard = lazy(() => import('./analytics/Dashboard'))
 const Game = lazy(() => import('./App').then(module => ({ default: module.App })))
 
+function currentDashboard() {
+  return isDashboard(window.location.pathname, window.location.hash)
+}
+
 function Site() {
-  const [dashboard, setDashboard] = useState(() => window.location.hash === '#dashboard')
+  const [dashboard, setDashboard] = useState(currentDashboard)
   useEffect(() => {
-    const onHash = () => setDashboard(window.location.hash === '#dashboard')
+    const onHash = () => setDashboard(currentDashboard())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])

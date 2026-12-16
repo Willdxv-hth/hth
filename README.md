@@ -4,13 +4,15 @@
 
 ## Play online
 
-GitHub Pages address: [Santa’s 25 Days of Christmas](https://willdxv-hth.github.io/hth/).
+[Play Santa’s 25 Days of Christmas](https://willdxv-hth.github.io/hth/play/) · [Owner dashboard](https://willdxv-hth.github.io/hth/dashboard/)
+
+The original `/hth/` and `/hth/#dashboard` bookmarks still work. Both new paths are served by this repository’s Pages workflow.
 
 Enable hosting in the repository’s **Settings → Pages**, with **Build and deployment → Source** set to **GitHub Actions**. The site then builds, tests, and deploys automatically when changes land on `main`. The **Deploy GitHub Pages** workflow can also be run manually from the repository’s Actions tab.
 
 ## Owner dashboard and support
 
-Players can use the full game without an account or backend. On a site configured with `VITE_API_BASE_URL`, the private `#dashboard` shows live sessions, estimated playtime, delivery and map events, service status and support tickets. Players can opt out of activity reporting or send a support request from **Accessibility**. The downloadable game runs offline and never sends telemetry.
+Players can use the full game without an account or backend. On a site configured with `VITE_API_BASE_URL`, the private dashboard shows live sessions, estimated playtime, delivery and map events, service status and support tickets. Players can opt out of activity reporting or send a support request from **Accessibility**. The downloadable game runs offline and never sends telemetry.
 
 The optional service runs on Python 3.12, FastAPI and SQLite. The operator guide includes Windows startup, administrator creation, SMTP, backups, Cloudflare Tunnel, custom domains and a staged migration from the deployed Supabase version. Release v1.0.0 preserves the legacy SQL and rollback checks. [Setup and cutover guide](docs/live-dashboard.md)
 

@@ -29,7 +29,7 @@ npm ci
 npm run dev -- --port 5173 --strictPort
 ```
 
-Open `http://127.0.0.1:5173/` to play and `http://127.0.0.1:5173/#dashboard` to sign in. On Linux/macOS use `python3.12 -m venv .venv`, `.venv/bin/python` and `cp` for the corresponding commands. The host needs no PostgreSQL server or Docker installation.
+Open `http://127.0.0.1:5173/play/` to play and `http://127.0.0.1:5173/dashboard/` to sign in. On Linux/macOS use `python3.12 -m venv .venv`, `.venv/bin/python` and `cp` for the corresponding commands. The host needs no PostgreSQL server or Docker installation.
 
 ## Configuration and access
 
@@ -155,7 +155,7 @@ The pre-cutover Pages source is commit `dd3aedc490cbdde63fcb5a63258b2badcc88e703
 
 2. Back up any existing SQLite database, then run `migrate`. Numbered SQLite migrations and their version entries commit together and can be run again. Use a local build from this branch against the candidate API for acceptance. Test with two interacting tabs, stop one, allow the other to idle, confirm graph counts and check a saved game's reload. Confirm unauthenticated requests cannot read the snapshot or tickets. Check an opted-out tab and the standalone download. Disconnect the API and confirm the game still plays and the dashboard reports the outage.
 3. Test a support receipt, status change, real SMTP delivery, SMTP outage/retry, reboot, retention and backup restore on the intended host. Validate on the approved college network and on physical devices available to the operator. Verify the replacement with the owner **before** approving merge/deployment. The Pages workflow deploys from `main` after the frontend and backend checks pass. The workflow builds/tests PRs without deploying them.
-4. After approved cutover, recheck the public Pages URL and `#dashboard` against the intended host. Existing open tabs on the previous build may continue reporting to Supabase. After acceptance and the rollback window agreed by the owner, obsolete Actions variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SUPPORT_EMAIL`) can be removed. Retire the old hosted service separately with owner approval.
+4. After approved cutover, recheck [the game](https://willdxv-hth.github.io/hth/play/) and [dashboard](https://willdxv-hth.github.io/hth/dashboard/) against the intended host. Existing open tabs on the previous build may continue reporting to Supabase. After acceptance and the rollback window agreed by the owner, obsolete Actions variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SUPPORT_EMAIL`) can be removed. Retire the old hosted service separately with owner approval.
 5. For a frontend rollback, keep the SQLite database and take a fresh backup including new tickets. Prepare a revert of the cutover commit(s) on a branch, restore the old public build variables if removed, verify the old release against its retained Supabase project and have the owner approve redeployment. Restore both the frontend source/lockfile and its Pages workflow. For an API-only rollback, restore the matching code and a pre-migration SQLite backup using the procedure above. Handle tickets received since the backup before switching databases.
 
 ## Run the checks

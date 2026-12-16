@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { gameLink } from '../routes'
 import { regions } from '../data/regions'
 import { api, ApiError } from './client'
 import { validSnapshot } from './dashboardSnapshot'
@@ -36,7 +37,7 @@ function DashboardHeader({ signedIn, signingOut, onSignOut }: { signedIn: boolea
   return <header className="live-dashboard__header">
     <div className="live-dashboard__brand"><DashboardMark/><div><span className="live-dashboard__eyebrow">Santa’s 25 Days · Owner dashboard</span><h1>Live dispatch</h1></div></div>
     <nav className="live-dashboard__actions" aria-label="Dashboard navigation">
-      <a className="live-dashboard__button live-dashboard__button--quiet" href="#">Back to game <span aria-hidden="true">↗</span></a>
+      <a className="live-dashboard__button live-dashboard__button--quiet" href={gameLink(window.location.pathname)}>Back to game <span aria-hidden="true">↗</span></a>
       {signedIn && <button className="live-dashboard__button" type="button" onClick={onSignOut} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>}
     </nav>
   </header>
