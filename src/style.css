@@ -113,8 +113,8 @@ kbd { font: 600 11px var(--mono); display: inline-block; border: 1px solid #5570
 .dialog-stats { border-block: 1px solid #526e5e; padding: 7px 0; display: flex; justify-content: space-between; gap: 8px; color: #e2d8b9; margin-bottom: 12px; }
 .help-content li { margin-bottom: 6px; }
 .high-contrast { --muted: #f2ffef; --gold: #ffdb80; --paper: #fff8e1; --deep: #06120e; --mint: #c0f0c9; }
-.high-contrast :is(.hud,.quest-card,.stops-card,.map-frame,.journal-link,.modal,.btn,.top-nav button,.pause-btn,.date-badge) { border-color: #ffe7aa; }
-.high-contrast :is(.top-nav button,.dispatch-note,.stops-card li,.stops-card p,.eyebrow) { color: #fff9df; }
+.high-contrast :is(.hud,.quest-card,.stops-card,.map-window,.modal,.btn,.cabinet-nav button,.date-badge) { border-color: #ffe7aa; }
+.high-contrast :is(.cabinet-nav button,.dispatch-note,.stops-card li,.stops-card p,.eyebrow) { color: #fff9df; }
 .reduced-motion *, .reduced-motion *::before, .reduced-motion *::after { animation: none !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) { .route-vehicle, .flying-sleigh { animation: none; } }
 
