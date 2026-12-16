@@ -1,9 +1,9 @@
 import { buildingArt, featureArt, pixelCanvas, santaArt } from '../game/art'
 import { regions } from '../data/regions'
 
-export const gifts = [[.17, .85], [.64, .81], [.79, .875]]
 
-export function village(canvas: HTMLCanvasElement, still: boolean, found: number[]) {
+
+export function village(canvas: HTMLCanvasElement, still: boolean, live: boolean) {
   const ctx = canvas.getContext('2d')!
   const region = regions[0]
   const tree = featureArt('T', region)
@@ -14,7 +14,7 @@ export function village(canvas: HTMLCanvasElement, still: boolean, found: number
   const santa = santaArt('down', 0)
   const { canvas: scenery, ctx: bg } = pixelCanvas(1, 1)
   let w = 0, h = 0, frame = 0, last = -100
-  const complete = found.length === gifts.length
+
   const start = performance.now()
   const chimneys: number[][] = []
   const rand = (i: number) => Math.abs(Math.sin(i * 724.13 + 13) * 29837) % 1
@@ -114,7 +114,7 @@ export function village(canvas: HTMLCanvasElement, still: boolean, found: number
 
   function draw(now:number) {
     const t = still ? 0 : now/1000
-    const elapsed = (now-start)/1000
+
     ctx.drawImage(scenery,0,0)
     // A brief shooting star above the rooftops.
     const streak = t % 9
@@ -139,18 +139,10 @@ export function village(canvas: HTMLCanvasElement, still: boolean, found: number
       ctx.fillRect(x,y-2,1,5)
     }
     const cx=Math.floor(w/2), cy=Math.round(h*.86)
-    const jump = found.length && !still && elapsed < .5 ? Math.round(6*Math.sin(elapsed*Math.PI*2)) : 0
-    ctx.drawImage(santa,cx-12,cy-34+(Math.sin(t*3)>0?1:0)-jump,24,35)
-    if (found.length && elapsed < 1.25 && !still) {
-      ctx.fillStyle='#ff5054'
-      const y=cy-40-Math.floor(elapsed*10)
-      ctx.fillRect(cx-3,y,2,1)
-      ctx.fillRect(cx+1,y,2,1)
-      for(let j=0;j<4;j++) ctx.fillRect(cx-4+j,y+1+j,8-2*j,1)
-    }
-    if (complete) {
+    ctx.drawImage(santa,cx-12,cy-34+(Math.sin(t*3)>0?1:0),24,35)
+    if (live && !still) {
       for(let i=0;i<80;i++){
-        const a=i*Math.PI/10, radius=still?17:((now-start)/65+Math.floor(i/20)*12)%46
+        const a=i*Math.PI/10, radius=((now-start)/65+Math.floor(i/20)*12)%46
         if(radius>30)continue
         ctx.fillStyle=['#ffdb85','#ff7067','#aaffff','#fff'][i%4]
         ctx.fillRect(Math.round(w*(i<40?.14:.86)+Math.cos(a)*radius),Math.round(h*.32+Math.sin(a)*radius),2,2)

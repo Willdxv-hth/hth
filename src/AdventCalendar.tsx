@@ -1,3 +1,4 @@
+import { dayBenefit } from './state/dayGuide'
 import { useEffect, useRef, useState } from 'react'
 import { Icon, Landscape } from './art'
 import { regions } from './data/regions'
@@ -58,6 +59,7 @@ export function AdventCalendar({ save, travel, clock, reducedMotion, onDoorOpen 
       <span className="advent-available">{t('{count} of 25 doors available', { count: format(available) })}</span>
     </div>
 
+    <p className="calendar-note">{t(save.mode === 'demo' ? 'Demo dates are set in Hackathon Demo.' : 'A new door opens at midnight UK time each December day.')} {t('Finish a region for the reward shown. Buy unlocked transport in Workshop.')}</p>
     <div className="advent-board">
       <div className="calendar-grid advent-grid">
         {regions.map(region => {
@@ -67,7 +69,7 @@ export function AdventCalendar({ save, travel, clock, reducedMotion, onDoorOpen 
           const shuttered = locked || state === 'available'
           const active = opening === day
           const finished = state === 'completed' || state === 'mastered'
-          const { name, unlock } = regionText(region)
+          const { name } = regionText(region)
           const date = dates.format(new Date(Date.UTC(2024, 11, day)))
           const status = t(labels[state])
           const dayLabel = format(day)
@@ -78,7 +80,7 @@ export function AdventCalendar({ save, travel, clock, reducedMotion, onDoorOpen 
           return <button key={day} type="button" disabled={locked}
             className={`door advent-door ${state}${active ? ' is-opening' : ''}`}
             data-day={day} data-hinge={day % 2 === 0 ? 'right' : 'left'}
-            aria-label={label} aria-busy={active || undefined}
+            aria-label={locked ? label : label+' · '+dayBenefit(day,t)} aria-busy={active || undefined}
             title={locked ? t('Opens {date}', { date }) : t(shuttered ? 'Open {name}' : 'Travel to {name}', { name })}
             onClick={() => activate(day, state)}>
             <span className="advent-window" aria-hidden="true">
@@ -100,7 +102,7 @@ export function AdventCalendar({ save, travel, clock, reducedMotion, onDoorOpen 
             </span>
             {!locked && <span className="advent-caption">
               <span className="advent-region">{name}</span>
-              <span className="advent-status">{status}{finished ? ` · ${unlock}` : ''}</span>
+              <span className="advent-status">{status} · {dayBenefit(day,t)}</span>
             </span>}
           </button>
         })}

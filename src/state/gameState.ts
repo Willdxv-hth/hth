@@ -34,7 +34,7 @@ export function newSave(mode: Mode, profile: DemoProfile = 'early'): GameSave {
     version: 1, mode, seasonYear: londonYear(), simulatedDay: null, day: 1, position: { ...regions[0].spawn },
     candy: 5, cargo: 10, stock: 60, delivered: 0, rate: 0, bestRate: 0, playtime: 0,
     lastActive: Date.now(), ticks: 0, remainder: 0, progress: {}, pending: null, disruption: null,
-    notice: 'Bernard is waiting outside the workshop. Say hello, then take the first presents to the cottages.',
+    notice: 'Follow the gold marker. Press E, Space or tap beside it.',
     finale: { launched: false, complete: false, delivered: 0 },
     upgrades: { production: 0, storage: 0, capacity: 0, fleet: 0, handling: 0 },
     owned: ['sack'], equipped: 'sack',

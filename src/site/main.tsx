@@ -3,7 +3,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Icon } from '../art'
 
 import '@fontsource/pixelify-sans/latin-700.css'
-import { gifts, village } from './village'
+import { hackathon } from './event'
+import { village } from './village'
 import './site.css'
 
 const SiteSupport = lazy(() => import('./Support').then(module => ({ default: module.SiteSupport })))
@@ -25,45 +26,27 @@ const instructions = [
   ['hammer','Build your network','Complete orders and tasks to build a hub. Spend candy canes on upgrades and open new regions in the calendar.'],
 ] as const
 
-function Present() {
-  return <svg viewBox="0 0 16 16" width="32" height="32" shapeRendering="crispEdges" aria-hidden="true">
-    <path fill="#511f3e" d="M1 5h14v5h-1v5H2v-5H1z"/>
-    <path fill="#f54449" d="M2 6h12v3H2zm1 4h10v4H3z"/>
-    <path fill="#ffbe3b" d="M7 4h2v10H7zM4 2h3v2H4zm5 0h3v2H9z"/>
-    <path fill="#ffec8c" d="M7 5h1v9H7zM4 3h1v2H4zm7 0h1v2h-1z"/>
-  </svg>
-}
-
 function Home() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [still, setStill] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const [found, setFound] = useState<number[]>([])
-  useEffect(() => village(canvas.current!, still, found), [still,found])
-  function collect(i:number, button:HTMLButtonElement) {
-    button.disabled=true
-    const [x,y]=gifts[i]
-    const dx=(.5-x)*canvas.current!.clientWidth
-    const dy=(.79-y)*canvas.current!.clientHeight
-    const deliver=()=>setFound(list=>[...list,i])
-    if(still || !button.animate) return deliver()
-    button.animate([
-      {translate:'0 0'},
-      {translate:dx/2+'px '+(dy/2-60)+'px'},
-      {translate:dx+'px '+dy+'px',opacity:0},
-    ],{duration:390,easing:'ease-in'}).onfinish=deliver
-  }
+  const [now, setNow] = useState(Date.now)
+  const { live, label, time } = hackathon(now)
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  useEffect(() => village(canvas.current!, still, live), [still,live])
   return <main className={'winter'+(still?' paused':'')}>
     <canvas aria-hidden="true" ref={canvas}/>
     <div className="title">
       <h1>Santadventure</h1>
-      <p>Santa’s 25 Days of Christmas</p>
+      <p>Santa’s <b>25</b> Days of Christmas</p>
       <a href={play} className="primary"><span aria-hidden="true">▶</span> Play now</a>
+      <div className="countdown" title="17 December 2026 · 10:30 am to 2 pm UK time">
+        <span>{label}</span>{time && <time role="timer">{time}</time>}
+      </div>
     </div>
-    {gifts.map(([x,y],i)=>!found.includes(i) &&
-      <button key={i} className="present" style={{left:x*100+'%',top:y*100+'%'}}
-        aria-label={'Collect present '+(i+1)} onClick={event=>collect(i,event.currentTarget)}><Present/></button>)}
     <div className="controls">
-      <div role="status" className="score"><Present/>{found.length===3?'All gifts found!':'Gifts '+found.length+' / 3'}</div>
       <button onClick={()=>setStill(!still)} aria-label={still?'Resume animation':'Pause animation'} title={still?'Resume animation':'Pause animation'}>
         {still?'▶':<Icon name="pause" size={20}/>}</button>
     </div>

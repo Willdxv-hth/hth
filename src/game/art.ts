@@ -32,7 +32,7 @@ function dither(ctx: CanvasRenderingContext2D, x: number, y: number, color: stri
 }
 
 function isPath(tile = '') {
-  return '=HRG'.includes(tile) && !!tile
+  return '=HRGL'.includes(tile) && !!tile
 }
 
 export function groundArt(region: Region) {
@@ -40,13 +40,7 @@ export function groundArt(region: Region) {
   const { canvas, ctx } = pixelCanvas(Math.max(...map.map(row => row.length)) * TILE_SIZE, map.length * TILE_SIZE)
   const snow = terrain === 'snow' || terrain === 'ice'
   const paved = terrain === 'stone' || terrain === 'dark'
-  const pathAt = (x: number, y: number) => {
-    const tile = map[y]?.[x]
-    return isPath(tile) || (tile === '+' && (
-      (isPath(map[y][x - 1]) && isPath(map[y][x + 1]))
-      || (isPath(map[y - 1]?.[x]) && isPath(map[y + 1]?.[x]))
-    ))
-  }
+  const pathAt = (x: number, y: number) => isPath(map[y]?.[x])
   for (let y = 0; y < map.length; y++) {
     for (let x = 0; x < map[y].length; x++) {
       const tile = map[y][x]
@@ -224,7 +218,7 @@ export function featureArt(tile: string, region: Region) {
       rect(ctx, '#7b4b31', 12, 22, 2, 2)
     }
   }
-  if (tile === '+') {
+  if (tile === '+' || tile === 'L') {
     rect(ctx, shadow, 9, 25, 8, 2)
     rect(ctx, '#393e4d', 11, 14, 3, 12)
     rect(ctx, '#6a6061', 11, 15, 1, 10)
@@ -243,10 +237,61 @@ export function buildingArt(kind: Building, region: Region, variant: number) {
   const { colors, terrain } = region
   const snowy = terrain === 'snow' || terrain === 'ice'
   const wall = colors.wall
-  const roof = kind === 'workshop' ? '#a83744' : tone(colors.roof, (variant % 3 - 1) * 12)
+  const roof = tone(colors.roof, (variant % 3 - 1) * 12)
   const outline = tone(wall, -64)
   const shade = tone(wall, -19)
   const light = tone(wall, 15)
+  if (kind === 'workshop') {
+    // Parcel depot with a sawtooth roof, candy-stripe canopy and open loading bay.
+    const line = '#162942', trim = '#ffda78', cream = '#fff2d7'
+    rect(ctx, tone(colors.groundAlt,-28), 4,42,49,5)
+    rect(ctx,line,4,15,48,29)
+    rect(ctx,'#21667a',6,17,44,25)
+    rect(ctx,'#469c9b',7,19,42,6)
+    rect(ctx,line,38,1,8,17)
+    rect(ctx,'#bb5345',40,3,4,10)
+    rect(ctx,cream,37,1,10,2)
+    for (let i=0;i<3;i++) {
+      const x = 4+i*16
+      for (let y=0;y<10;y++) {
+        const width = 3+Math.floor(y*1.45)
+        rect(ctx,line,x+16-width,6+y,width,1)
+        if(y>2) rect(ctx,'#f9ba5d',x+18-width,6+y,width-4,1)
+      }
+      rect(ctx,snowy?cream:trim,x+10,5,7,2)
+      rect(ctx,line,x+11,8,1,8)
+    }
+    rect(ctx,line,16,20,24,24)
+    rect(ctx,'#754148',18,23,20,19)
+    for(let j=0;j<5;j++) rect(ctx,'#412e41',18,24+j*4,20,1)
+    for (const x of [3,39]) {
+      windowArt(ctx,x+3,30)
+      rect(ctx,line,x,22,14,5)
+    }
+    rect(ctx,line,2,18,52,7)
+    for (let i=0;i<10;i++) {
+      rect(ctx,i%2?cream:'#d44246',3+5*i,19,5,5)
+      rect(ctx,i%2?'#cbafa1':'#8b3042',3+5*i,24,5,2)
+    }
+    // Oversize bow and ribbon identify the refill point from any direction.
+    rect(ctx,line,19,9,18,16)
+    rect(ctx,'#e24547',20,10,16,14)
+    rect(ctx,'#ff8370',20,10,16,2)
+    rect(ctx,trim,20,14,16,3)
+    rect(ctx,trim,26,9,4,15)
+    for(const x of [22,29]) {
+      rect(ctx,line,x-1,4,7,6)
+      rect(ctx,trim,x,5,5,4)
+      rect(ctx,'#bd473d',x+1,6,3,2)
+    }
+    for(const x of [19,29]) {
+      rect(ctx,line,x,35,9,8)
+      rect(ctx,x===19?'#3b9e87':'#d7414a',x+1,36,7,6)
+      rect(ctx,trim,x+3,36,2,6)
+    }
+    rect(ctx,'#e7c087',15,43,26,2)
+    return canvas
+  }
   if (kind === 'portal') {
     rect(ctx, tone(colors.groundAlt, -26), 8, 43, 41, 4)
     rect(ctx, '#34304d', 10, 38, 8, 7)
@@ -314,7 +359,7 @@ export function buildingArt(kind: Building, region: Region, variant: number) {
     windowArt(ctx, left + 5, 30)
     windowArt(ctx, right - 13, 30)
   }
-  if (kind === 'workshop' || kind === 'market' || kind === 'station') {
+  if (kind === 'market' || kind === 'station') {
     const sign = kind === 'market' ? '#9b434b' : '#2e624c'
     rect(ctx, outline, 19, 24, 18, 6)
     rect(ctx, sign, 20, 25, 16, 4)
@@ -335,17 +380,6 @@ export function buildingArt(kind: Building, region: Region, variant: number) {
     for (let x = left + 2; x < right; x += 4) {
       rect(ctx, '#314c42', x, eave + 3 + x % 3, 3, 1)
       rect(ctx, x % 3 ? '#f7c96c' : '#e8786c', x + 1, eave + 4 + x % 3, 1, 1)
-    }
-  }
-  if (kind === 'workshop') {
-    rect(ctx, '#613541', 24, 11, 9, 9)
-    rect(ctx, '#e1b365', 25, 12, 7, 7)
-    rect(ctx, '#fce1a0', 26, 13, 5, 5)
-    rect(ctx, '#97514b', 28, 13, 1, 5)
-    rect(ctx, '#97514b', 26, 15, 5, 1)
-    for (const x of [left, right - 2]) {
-      rect(ctx, '#75434b', x, 27, 2, 16)
-      for (let y = 28; y < 41; y += 4) rect(ctx, '#f5ddd0', x, y, 2, 2)
     }
   }
   if (kind === 'market') {
@@ -452,7 +486,7 @@ export function santaArt(direction: Direction, frame: number) {
   return canvas
 }
 
-export function entityArt(kind: Entity['kind']) {
+export function entityArt(kind: Entity['kind'], required = false) {
   const { canvas, ctx } = pixelCanvas(16, 19)
   rect(ctx, '#33494b52', 3, 16, 11, 2)
   if (kind === 'collectible') {
@@ -463,12 +497,25 @@ export function entityArt(kind: Entity['kind']) {
     rect(ctx, '#ffe98c', 8, 4, 1, 3)
     rect(ctx, '#fff5bd', 7, 5, 3, 1)
   } else if (kind === 'quest') {
-    rect(ctx, '#765448', 7, 10, 2, 7)
-    rect(ctx, '#594450', 3, 5, 10, 7)
-    rect(ctx, '#b38865', 4, 6, 8, 5)
-    rect(ctx, '#f9d58a', 6, 7, 4, 1)
-    rect(ctx, '#f9d58a', 8, 8, 3, 1)
-    rect(ctx, '#f9d58a', 6, 9, 4, 1)
+    // Task kiosks use gold exclamation signs. Optional errands use violet stars.
+    const accent = required ? '#ffcb51' : '#cea3ff'
+    const ink = '#262642'
+    rect(ctx,ink,2,8,13,10)
+    rect(ctx,'#855446',3,9,11,8)
+    rect(ctx,'#ffc190',4,10,9,4)
+    rect(ctx,ink,1,5,15,5)
+    for(let x=2;x<15;x+=3) rect(ctx,accent,x,6,2,3)
+    rect(ctx,ink,4,0,9,11)
+    rect(ctx,accent,5,1,7,9)
+    if(required) {
+      rect(ctx,ink,8,2,2,4)
+      rect(ctx,ink,8,7,2,2)
+    } else {
+      rect(ctx,ink,8,2,1,7)
+      rect(ctx,ink,6,4,5,3)
+    }
+    rect(ctx,ink,3,13,11,2)
+    rect(ctx,accent,4,15,9,1)
   } else {
     rect(ctx, '#2f3447', 5, 15, 2, 2)
     rect(ctx, '#2f3447', 9, 15, 2, 2)

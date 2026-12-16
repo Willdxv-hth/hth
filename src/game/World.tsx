@@ -93,7 +93,7 @@ export function Minimap({ region, target, position, className = '' }: MinimapPro
       for (let column = 0; column < region.map[row].length; column++) {
         const tile = region.map[row][column]
         ctx.fillStyle = tile === '~' ? '#427987' : 'Ttp^*'.includes(tile) ? '#3b655c'
-          : '=HR'.includes(tile) ? '#a29170' : '#677f76'
+          : '=HRGL'.includes(tile) ? '#a29170' : '#677f76'
         ctx.fillRect(column, row, 1, 1)
       }
     }

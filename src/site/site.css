@@ -13,7 +13,7 @@ a:hover,button:hover,summary:hover { color:var(--gold) }
 :focus-visible { outline:3px solid #ffa629; outline-offset:4px }
 .bound { width:min(92%,1280px); margin:auto }
 header { border-bottom:2px solid #304573; background:#101b35 }
-header .bound,footer .bound,nav,nav>*,.logo,.score,.controls,.controls button,.primary,dialog h3 {
+header .bound,footer .bound,nav,nav>*,.logo,.controls,.controls button,.primary,dialog h3 {
   display:flex; align-items:center;
 }
 header .bound { height:calc(var(--bar) - 2px); justify-content:space-between }
@@ -41,15 +41,8 @@ h1 { font-size:inherit; letter-spacing:-.019em; padding-right:.05em; color:#fff6
 .primary span { font:70% monospace; color:#ffe49c }
 .primary:hover,.support-panel button:hover { transform:translateY(-3px); background:#e24747; color:white }
 .primary:active,.support-panel button:active { transform:translateY(4px) }
-.present { position:absolute; width:48px; height:48px; transform:translate(-50%,-50%); filter:drop-shadow(0 3px #394b7688) }
-.present svg { width:clamp(29px,3vw,48px); height:auto; animation:bob 1.5s steps(4) infinite alternate }
-.present:hover svg { scale:1.28 }
-.present:before { content:'✦'; color:#fff49a; text-shadow:1px 1px #794c30; position:absolute; top:-16px; right:5px }
-.paused .present svg { animation-play-state:paused }
-@keyframes bob { to { transform:translateY(-5px) } }
-.controls { position:absolute; bottom:16px; left:3%; right:3%; justify-content:space-between; pointer-events:none }
-.score,.controls button { background:#142344ef; box-shadow:0 0 0 3px #12203b; border:2px solid #88a7d0; height:40px; justify-content:center; gap:7px; font-weight:bold }
-.score { padding:0 12px 0 6px }
+.controls { position:absolute; bottom:16px; left:3%; right:3%; justify-content:flex-end; pointer-events:none }
+.controls button { background:#142344ef; box-shadow:0 0 0 3px #12203b; border:2px solid #88a7d0; height:40px; justify-content:center; gap:7px; font-weight:bold }
 .controls button { width:40px; pointer-events:auto }
 footer .bound { gap:28px; font-size:14px; color:var(--ice); padding:24px 0 }
 footer a:first-child { margin-right:auto }
@@ -64,7 +57,7 @@ dialog p,.help p { color:var(--ice) }
 dialog .primary { margin:24px auto 8px }
 .help { min-height:80vh; background:linear-gradient(#172c53,#101b35) }
 .help-banner { padding:44px 0 28px }
-.help h1 { font-size:clamp(38px,5vw,66px) }
+.help h1 { color:#fff6da; font-size:clamp(38px,5vw,66px) }
 .help-grid { display:grid; grid-template-columns:1.35fr 1fr; gap:6%; padding-bottom:54px; align-items:start }
 .support-panel { border:0; padding:0; margin:0 }
 .support-panel,.form-card { min-width:0 }
@@ -93,9 +86,22 @@ dialog .primary { margin:24px auto 8px }
   .title { top:31%; font-size:12.2vw }
   .title p { font-size:4.8vw; margin:1.2em auto 1.6em }
   .controls { left:14px; right:14px; bottom:10px }
-  .score { font-size:13px; height:34px }
-  .score svg { width:23px }
 }
 @media(max-height:560px) {
   .title { font-size:min(9vw,64px) }
+}
+.title p b { font: bold .95em Consolas, monospace; letter-spacing:-.06em }
+.countdown {
+  position:absolute; top:calc(100% + 23px); left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:.7em; width:max-content; max-width:98%;
+  background:#101b35ed; border:2px solid #8fa9d3; box-shadow:0 0 0 3px #101b35;
+  color:var(--snow); padding:.6em .8em; font:700 clamp(13px,1.6vw,21px)/1 var(--pixel);
+}
+.countdown time { color:var(--gold); font: bold .95em Consolas,monospace }
+.help-banner { background:linear-gradient(#101b35,#254478); border-bottom:2px solid #7295c5 }
+.help-grid { padding-top:36px }
+.help-grid h2,.support-panel legend { color:#fff6da; text-shadow:0 3px #952e40 }
+@media(max-height:680px) {
+  .title { top:26% }
+  .countdown { top:calc(100% + 18px); font-size:14px }
 }

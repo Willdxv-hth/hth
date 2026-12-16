@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { dayBenefit } from './state/dayGuide'
 import { maxLevel } from './simulation/config'
 import { objective, tutorial } from './state/guide'
 import { generation, resetKey, resetGameplay, needsTutorial, finishTutorial } from './state/saveManager'
@@ -125,9 +126,8 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
   }, save, worldEpoch, practice)
   const goal = practice ? tutorial(save, lesson, count => t('Deliver {count} at Snowdrop Cottage', {count})) : objective(save, item => entityText(item).name, calendarClock)
   const target = goal.target
-  const dx = target ? target.x - save.position.x : 0
-  const dy = target ? target.y - save.position.y : 0
-  const bearing = [dx && (dx < 0 ? '←' : '→') + Math.abs(dx), dy && (dy < 0 ? '↑' : '↓') + Math.abs(dy)].filter(Boolean).join(' ')
+  const firstLesson = practice && !lesson.moved
+  const requiredTask = save.day >= 3 && save.day < 25
   const titleRegion = regions[0]
   const cue = useGameAudio(settings.music, settings.sfx, menu ? 0 : region.note, paused,
     entity?.kind === 'mentor' ? entity.name : undefined)
@@ -308,7 +308,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
   ] as const
   const missionTitle = region.day === 1 ? t('The First Delivery') : regionCopy.name
   const feedback = practice ? (!target ? 'Finish orders to build automatic hubs. Upgrade in Workshop and travel via Calendar.'
-    : !lesson.moved ? 'Help Santa deliver across 25 regions. Practice won’t change your saves.'
+    : !lesson.moved ? 'Day 1 · Bernard needs help with 25 presents. Earn candy canes for upgrades. This run is practice.'
     : save.pending ? 'Stay here until unloading finishes.' : 'Follow the gold marker. Press E, Space or tap beside it.') : banner || save.notice
   const showingPanel = Boolean(panel || entity)
   // Remember the trigger before React makes the cabinet controls inert.
@@ -326,6 +326,9 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
       <div className="quest-body">
         <h3>{missionTitle}</h3>
         <p>{regionCopy.objective}</p>
+        <p><b>{t('On completion')}</b> · {dayBenefit(save.day, t)}</p>
+        <p>{t('Finish orders to build automatic hubs. Upgrade in Workshop and travel via Calendar.')}</p>
+        <p>{t('Gold ! marks a required task. Violet stars are optional. Refill under the big gift.')}</p>
         <p><b>{t('Next Objective')}</b> · {t(goal.text, goal.values)}</p>
         {region.entities.filter(e => e.kind === 'quest' || e.kind === 'collectible').map(e =>
           <p key={e.id}>{t(e.kind === 'quest' && region.day >= 3 && region.day < 25 ? 'Required task' : 'Optional')} · {entityText(e).name} {completedIds.includes(e.id) && '✓'}</p>)}
@@ -358,7 +361,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
       if (!showingPanel) lastControl.current = event.target
     }} className={`cabinet ${display.expanded ? 'cabinet-expanded' : ''}`} aria-label={t('Game display')}>
       <header className="cabinet-head" inert={showingPanel || undefined}>
-        <button type="button" className="brand" onClick={practice ? () => open('pause') : showMenu} aria-label={t('Game menu')}>
+        <button type="button" className="brand" onClick={practice ? () => open('pause') : menu ? play : showMenu} aria-label={t('Game menu')}>
           <Badge/><span><strong>Santadventure</strong><small>{t('Santa’s 25 Days of Christmas')}</small></span>
         </button>
         <div className="cabinet-tools">
@@ -393,7 +396,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
                   <Badge/><h2>{t('Santa’s 25 Days of Christmas')}</h2>
                   <div className="title-options">
                     <button className="btn btn-primary" onClick={play}>{t('Continue Adventure')} <Icon name="arrow"/></button>
-                    <button className="btn" onClick={() => open('reset')}>{t('Reset Game')}</button>
+                    {!import.meta.env.VITE_OFFLINE_BUILD && <a className="btn" href="../">{t('Exit to website')}</a>}
                     <button className="btn" onClick={() => open('calendar')}>{t('Advent Calendar')}</button>
                     <button className="btn" onClick={() => open('demo')}>{t('Hackathon Demo')}</button>
                     <button className="btn" onClick={() => open('settings')}>{t('Accessibility')}</button>
@@ -402,13 +405,15 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
                 </section>
               </div>
             </> : <>
-              <World key={`${save.mode}-${save.day}-${worldEpoch}`} region={region} position={save.position}
+              <World key={`${save.mode}-${save.day}-${worldEpoch}`} region={region} position={save.position} intro={firstLesson}
                 onMove={onMove} onInteract={interact} onNearby={setNearby} direction={direction} interactToken={interactToken}
                 paused={paused || showingPanel || timeLocked} reducedMotion={settings.reducedMotion} gateOpen={regional.questDone} completedEntityIds={completedIds} target={target}/>
               {!timeLocked && <>
                 <button className="mission-ticket" onClick={() => open(practice ? 'help' : 'mission')} aria-label={t(practice ? 'Tutorial help' : 'View mission')}>
-                  <span className="mission-head"><Icon name="star" size={15}/><span>{t(practice ? 'Tutorial' : 'Next Objective')}</span><Icon name="arrow" size={13}/></span>
-                  <strong aria-live="polite">{t(goal.text, goal.values)} {bearing}</strong>
+                  <span className="mission-head"><Icon name="star" size={15}/><span>{practice ? t('Day {day}',{day:1})+' · '+t('Tutorial') : t('Regional objective')}</span><Icon name="arrow" size={13}/></span>
+                  {!practice && <span className="goal-summary">{regionCopy.objective}</span>}
+                  {!practice && <span className="next-label">{t('Next Objective')}</span>}
+                  <strong aria-live="polite">{t(goal.text, goal.values)}</strong>
                   {!practice && <span className="mission-meter"><progress aria-label={t('Regional presents delivered')} max={Math.max(1, regional.required)} value={regional.delivered}/><small>{format(regional.delivered)}/{format(regional.required)}</small></span>}
                 </button>
                 <div className="mini-frame"><Minimap target={target} region={region} position={save.position}/><span>{t('Region map')}</span></div>
@@ -427,7 +432,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
             </>}
           </div>
 
-          {entity && <Modal compact title={entityText(entity).name} kicker={entity.kind === 'mentor' ? t('A local guide') : regionCopy.name} onClose={() => setEntity(null)}>
+          {entity && <Modal compact title={entityText(entity).name} kicker={entity.kind === 'quest' && !practice ? t(requiredTask ? 'Required task' : 'Optional') : entity.kind === 'mentor' ? t('A local guide') : regionCopy.name} onClose={() => setEntity(null)}>
             <EntityDetails entity={entity} save={save} apply={action => {
               apply(action)
               if (practice && action.type === 'refill') setEntity(null)
@@ -454,7 +459,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
               <button className="btn btn-primary" onClick={play}>{t('Resume Adventure')}</button>
               <button className="btn" onClick={() => open('settings')}>{t('Accessibility')}</button>
               <button className="btn" onClick={() => open('help')}>{t('How to Play')}</button>
-              {!import.meta.env.VITE_OFFLINE_BUILD && <a className="btn" href="../">Santadventure home</a>}
+              {!import.meta.env.VITE_OFFLINE_BUILD && <a className="btn" href="../">{t('Exit to website')}</a>}
               {!import.meta.env.VITE_OFFLINE_BUILD && <a className="btn" href="../support/">{t('Support')}</a>}
               {!practice && <button className="btn" onClick={showMenu}>{t('Main Menu')}</button>}
             </div>}

@@ -351,3 +351,18 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; box
 }
 .adventure:not(.high-contrast) :is(.demo-choice span,.upgrade-card p,.collection-row p,.panel-intro) { color:#cbdef1; }
 .adventure:not(.high-contrast) .upgrade-card .upgrade-benefit { color:#ffda85; }
+.goal-summary { font-size:13px; line-height:1.18 }
+.next-label { font-size:11px; font-weight:bold; color:#852c40; border-top:1px dashed #ae8555; padding-top:4px }
+.calendar-note { color:#ffe9c2; font-size:13px; margin:4px 0 10px; line-height:1.35 }
+.title-options a { text-decoration:none }
+@media(max-width:760px), (max-height:540px) {
+  .goal-summary,.next-label { font-size:10px }
+  .mission-ticket { max-height:45%; overflow:auto }
+  .calendar-note { font-size:11px }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  .mission-ticket { width:32%; max-height:90%; gap:2px; padding:4px 5px }
+  .mission-ticket .mission-head { font-size:9px }
+  .mission-ticket > strong { font-size:10px }
+  .mission-ticket .mission-meter { display:none }
+}

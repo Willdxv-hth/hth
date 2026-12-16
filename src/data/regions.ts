@@ -1,3 +1,4 @@
+import { finishRoads } from './roads'
 export type Terrain = 'snow' | 'grass' | 'sand' | 'stone' | 'ice' | 'dark'
 export type Feature = 'tree' | 'pine' | 'palm' | 'rock' | 'water' | 'rail' | 'fence' | 'lamp' | 'decor' | 'flower' | 'bridge' | 'gate'
 export type Building = 'workshop' | 'house' | 'depot' | 'station' | 'port' | 'tower' | 'portal' | 'market'
@@ -145,6 +146,7 @@ function buildRegion(blueprint: Blueprint, index: number): Region {
 
   const [spawnX, spawnY] = blueprint.spawn
   grid[spawnY][spawnX] = '='
+  finishRoads(grid, index + 1, entities, [spawnX, spawnY])
 
   return {
     day: index + 1, name, objective, unlock, terrain, climate, colors, motif, note,

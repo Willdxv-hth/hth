@@ -1,3 +1,4 @@
+import { canStep, nextStep } from './navigation'
 import Phaser from 'phaser'
 import type { Entity, Region } from '../data/regions'
 import { buildingArt, entityArt, featureArt, groundArt, pixelCanvas, santaArt, TILE_SIZE, type Direction } from './art'
@@ -17,6 +18,7 @@ export type SceneOptions = {
   gateOpen?: boolean
   completedEntityIds?: string[]
   title?: boolean
+  intro?: boolean
 }
 
 const directions: Record<string, Direction> = {
@@ -40,6 +42,8 @@ export class DeliveryScene extends Phaser.Scene {
   private ambience!: Phaser.GameObjects.Graphics
   private hint!: Phaser.GameObjects.Graphics
   private clock = 0
+  private routeKey = ''
+  private waypoint?: Position
   private facing: Direction = 'down'
   private location: Position
   private step?: { to: Position; elapsed: number }
@@ -72,7 +76,9 @@ export class DeliveryScene extends Phaser.Scene {
       }
     }
     const first = options().position
-    this.location = first && this.canWalk(first) ? first : { ...region.spawn }
+    // Older saves can be on the far side of a newly repaired gate.
+    this.location = first && this.canWalk(first) && nextStep(first, region.spawn, p => this.canWalk(p))
+      ? first : { ...region.spawn }
     this.lastToken = options().interactToken
   }
 
@@ -93,6 +99,10 @@ export class DeliveryScene extends Phaser.Scene {
     const illuminate = (x: number, y: number, scale: number, depth: number) =>
       this.add.image(x, y, 'halo').setScale(scale).setDepth(depth)
     this.completed = new Set(this.options().completedEntityIds)
+    const saved = this.options().position
+    if (saved && (saved.x !== this.location.x || saved.y !== this.location.y)) {
+      this.options().onMove?.(this.location.x, this.location.y)
+    }
     this.textures.addCanvas('ground', groundArt(landscape))
     this.add.image(0, 0, 'ground').setOrigin(0)
     for (let y = 0; y < this.region.map.length; y++) {
@@ -101,7 +111,7 @@ export class DeliveryScene extends Phaser.Scene {
         const X = toPixel(x)
         const Y = toPixel(y)
         if (tile === '~' && (x + y * 7) % 3 === 0) this.ripples.push({ x: X, y: Y })
-        if (tile === '+') {
+        if (tile === '+' || tile === 'L') {
           this.lamps.push({ x: X, y: Y - 12 })
           illuminate(X, Y - 12, 1, Y + .5)
         }
@@ -109,7 +119,7 @@ export class DeliveryScene extends Phaser.Scene {
           this.stars.push({ x: X, y: Y - 22 })
           illuminate(X, Y - 22, .45, Y + .5)
         }
-        if (!'Ttp^#G+*'.includes(tile)) continue
+        if (!'Ttp^#G+L*'.includes(tile)) continue
         const key = `feature-${tile}`
         if (!this.textures.exists(key)) this.textures.addCanvas(key, featureArt(tile, landscape))
         const sprite = this.add.image(X, Y + 5, key).setOrigin(0.5, 1).setDepth(Y)
@@ -128,7 +138,7 @@ export class DeliveryScene extends Phaser.Scene {
           this.fireplaces.push({ x: X + (entity.building === 'house' ? 11 : 14), y: Y - 45 })
         }
       } else {
-        this.textures.addCanvas(key, entityArt(entity.kind))
+        this.textures.addCanvas(key, entityArt(entity.kind, this.region.day >= 3 && this.region.day < 25))
       }
       const sprite = this.add.image(X, Y + 5, key).setOrigin(0.5, 1).setDepth(Y - 1)
       this.icons.set(entity.id, sprite)
@@ -213,6 +223,12 @@ export class DeliveryScene extends Phaser.Scene {
     }
     this.clock += Math.min(delta, 50)
     if (!options.title) this.move(Math.min(delta, 50))
+    if (options.intro && !options.reducedMotion && this.clock < 800 && !this.step) {
+      const phase = this.clock / 800
+      const lift = phase < .75 ? 62 * (1 - (phase / .75) ** 2) : 5 * Math.sin((phase - .75) * Math.PI * 4)
+      this.santa.y -= Math.round(lift)
+      this.santa.setDepth(this.worldHeight + 2)
+    }
     this.showInteractions()
     this.paintAmbience()
   }
@@ -236,14 +252,21 @@ export class DeliveryScene extends Phaser.Scene {
       this.nextDirection = undefined
       if (direction) {
         this.facing = direction
-        const vector = vectors[direction]
-        const to = { x: this.location.x + vector.x, y: this.location.y + vector.y }
-        if (this.canWalk(to)) this.step = { to, elapsed: 0 }
+        const keys = options.direction ? [direction] : [...this.held.values()]
+        const dx = Number(keys.includes('right')) - Number(keys.includes('left'))
+        const dy = Number(keys.includes('down')) - Number(keys.includes('up'))
+        const vector = keys.length ? {x:dx,y:dy} : vectors[direction]
+        const to = { x:this.location.x+vector.x, y:this.location.y+vector.y }
+        if ((vector.x || vector.y) && canStep(this.location, to, p=>this.canWalk(p))) {
+          this.step = { to, elapsed: 0 }
+        }
       }
     }
+    if (!this.step) this.santa.y = toPixel(this.location.y) + 5
     if (this.step) {
       this.step.elapsed += delta
-      const amount = Math.min(1, this.step.elapsed / 125)
+      const diagonal = this.step.to.x !== this.location.x && this.step.to.y !== this.location.y
+      const amount = Math.min(1, this.step.elapsed / (diagonal ? 125 * Math.SQRT2 : 125))
       this.santa.setPosition(
         Math.round(Phaser.Math.Linear(toPixel(this.location.x), toPixel(this.step.to.x), amount)),
         Math.round(Phaser.Math.Linear(toPixel(this.location.y), toPixel(this.step.to.y), amount)) + 5,
@@ -273,7 +296,8 @@ export class DeliveryScene extends Phaser.Scene {
   private closestEntity() {
     const eligible = this.region.entities.filter(entity => this.isAvailable(entity) && this.distance(entity) <= 1)
     const facing = vectors[this.facing]
-    return eligible.find(entity => entity.x === this.location.x + facing.x && entity.y === this.location.y + facing.y)
+    return eligible.find(entity => entity.id === this.options().target?.id)
+      ?? eligible.find(entity => entity.x === this.location.x + facing.x && entity.y === this.location.y + facing.y)
       ?? eligible.find(entity => this.distance(entity) === 0)
       ?? eligible[0] ?? null
   }
@@ -328,16 +352,35 @@ export class DeliveryScene extends Phaser.Scene {
     }
     if (options.target) {
       const { x, y } = options.target
-      const radius = options.reducedMotion ? 9 : 9 + Math.round(Math.sin(this.clock / 280))
+      const mentor = options.target.kind === 'mentor'
+      const radius = mentor ? 6 : 9
+      const key = [this.location.x,this.location.y,x,y,options.gateOpen].join('/')
+      if (key !== this.routeKey) {
+        this.routeKey = key
+        this.waypoint = nextStep(this.location, options.target, p=>this.canWalk(p))
+      }
+      if (this.waypoint && this.distance(options.target) > 1) {
+        const dx = this.waypoint.x-this.location.x, dy = this.waypoint.y-this.location.y
+        const d = Math.hypot(dx,dy)
+        const a = dx/d, b = dy/d
+        const near = this.distance(options.target) === 2
+        const px = this.santa.x + Math.round(a*(near ? -17 : 16))
+        const py = this.santa.y - 10 + Math.round(b*(near ? -18 : 17))
+        const shape = [[5,0],[-2,-5],[-2,-2],[-6,-2],[-6,2],[-2,2],[-2,5]]
+          .map(([u,v])=>new Phaser.Math.Vector2(Math.round(px+a*u-b*v),Math.round(py+b*u+a*v)))
+        this.hint.lineStyle(3,0x19203b).strokePoints(shape,true)
+        this.hint.fillStyle(0xffdb53).fillPoints(shape,true)
+      }
       for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
-        const left = toPixel(x) + radius * dx, top = toPixel(y) + radius * dy
-        for (const [width, color] of [[4, 0x222742], [2, 0xffda70]]) {
-          this.hint.lineStyle(width, color).beginPath().moveTo(left - dx * 6, top)
-            .lineTo(left, top).lineTo(left, top - dy * 6).strokePath()
+        const left = toPixel(x) + radius * dx
+        const top = toPixel(y) + (mentor ? -5 : 0) + radius * dy
+        for (const [width, color] of [[mentor ? 3 : 4, 0x222742], [mentor ? 1 : 2, 0xffda70]]) {
+          this.hint.lineStyle(width, color).beginPath().moveTo(left - dx * 4, top)
+            .lineTo(left, top).lineTo(left, top - dy * 4).strokePath()
         }
       }
     }
-    if (!closest || this.step) return
+    if (!closest || this.step || (options.intro && closest.kind !== 'mentor')) return
     const x = toPixel(closest.x)
     const bounce = options.reducedMotion ? 0 : Math.floor((this.clock / 300) % 2)
     const y = toPixel(closest.y) - (closest.building ? 37 : 19) - bounce
