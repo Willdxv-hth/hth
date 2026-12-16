@@ -245,3 +245,12 @@
   .brand > svg { width: 33px; height: 33px; }
   .cabinet-nav button { min-height: 29px; }
 }
+
+.frame-key.reset-key { width: auto; padding-inline: 8px; font-weight: bold; font-size: 12px; }
+.cabinet-nav .date-badge { max-width: none; }
+@media (max-width: 560px) {
+  .brand > span { display: none; }
+  .cabinet-tools { gap: 4px; }
+  .frame-key { min-height: 34px; }
+  .cabinet-nav button { min-height: 34px; font-size: 10px; }
+}

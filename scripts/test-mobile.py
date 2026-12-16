@@ -58,6 +58,8 @@ def check(browser: Browser, base: str, standalone: bool, width: int, height: int
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Page overflows horizontally"
 
         check_width()
+        expect(page.locator(".mission-ticket")).to_contain_text("Tutorial")
+        button("Skip Tutorial").tap()
         button("Open demonstration options").tap()
         page.get_by_role("button", name=re.compile("Early Game")).tap()
         expect(page.get_by_role("dialog")).to_have_count(0)

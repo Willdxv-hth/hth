@@ -5,6 +5,7 @@ import { buildingArt, entityArt, featureArt, groundArt, santaArt, TILE_SIZE, typ
 export type Position = { x: number; y: number }
 
 export type SceneOptions = {
+  target?: Entity
   position?: Position
   onMove?: (x: number, y: number) => void
   onInteract?: (entity: Entity) => void
@@ -266,6 +267,11 @@ export class DeliveryScene extends Phaser.Scene {
     }
     for (const entity of this.region.entities) this.icons.get(entity.id)?.setVisible(this.isAvailable(entity))
     this.hint.clear()
+    if (options.target) {
+      const { x, y } = options.target
+      this.hint.lineStyle(4, 0x26364a).strokeRect(toPixel(x) - 8, toPixel(y) - 8, 16, 16)
+      this.hint.lineStyle(2, 0xffda70).strokeRect(toPixel(x) - 8, toPixel(y) - 8, 16, 16)
+    }
     if (!closest || this.step) return
     const x = toPixel(closest.x)
     const bounce = options.reducedMotion ? 0 : Math.floor((this.clock / 300) % 2)

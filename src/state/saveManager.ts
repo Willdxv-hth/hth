@@ -179,3 +179,31 @@ export function loadSettings(): Settings {
 }
 
 export const storeSettings = (settings: Settings) => write(settingsKey, JSON.stringify(settings))
+
+// A tab owns the generation it opened. Check even on pagehide, before a
+// delayed storage event has had a chance to invalidate a background tab.
+export const resetKey = 'santas-25-days:reset'
+export const generation = () => read(resetKey)
+const tutorialKey = 'santas-25-days:tutorial:v1'
+export const needsTutorial = () => !read(tutorialKey) && !(['authentic','demo'] as const).some(mode => {
+  const key = saveKey(mode)
+  return parse(read(key), mode) || parse(read(key + ':backup'), mode)
+})
+
+export function finishTutorial(epoch: string | null, completed: boolean) {
+  return generation() === epoch && (read(tutorialKey) === 'complete' ||
+    write(tutorialKey, completed ? 'complete' : 'skipped'))
+}
+
+export function resetGameplay() {
+  try {
+    const keys = [tutorialKey, 'santa-active-mode', saveKey('authentic'), saveKey('demo')]
+    for (const key of keys) {
+      localStorage.removeItem(key)
+      if (key.startsWith('santas-25-days:v1:')) localStorage.removeItem(key + ':backup')
+    }
+    return write(resetKey, crypto.getRandomValues(new Uint32Array(4)).join('-'))
+  } catch {
+    return false
+  }
+}

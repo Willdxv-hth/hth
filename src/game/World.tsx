@@ -75,9 +75,9 @@ export function World({ region, className = '', ...options }: WorldProps) {
   )
 }
 
-type MinimapProps = { region: Region; position?: Position; className?: string }
+type MinimapProps = { target?: Position; region: Region; position?: Position; className?: string }
 
-export function Minimap({ region, position, className = '' }: MinimapProps) {
+export function Minimap({ region, target, position, className = '' }: MinimapProps) {
   const { t, regionText } = useI18n()
   const ref = useRef<HTMLCanvasElement>(null)
   const width = Math.max(...region.map.map(row => row.length))
@@ -102,11 +102,18 @@ export function Minimap({ region, position, className = '' }: MinimapProps) {
       ctx.fillStyle = entity.kind === 'delivery' ? '#deb278' : '#9e6358'
       ctx.fillRect(entity.x - 1, entity.y - 2, 3, 2)
     }
+    if (target) {
+      ctx.fillStyle = "#26364a"
+      ctx.fillRect(target.x - 2, target.y - 2, 5, 5)
+      ctx.fillStyle = "#ffda70"
+      ctx.fillRect(target.x - 1, target.y, 3, 1)
+      ctx.fillRect(target.x, target.y - 1, 1, 3)
+    }
     ctx.fillStyle = '#34363b'
     ctx.fillRect(x - 1, y - 1, 3, 3)
-    ctx.fillStyle = '#ffd26c'
+    ctx.fillStyle = '#f7f3e8'
     ctx.fillRect(x, y, 1, 1)
-  }, [region, width, height, x, y])
+  }, [region, target, width, height, x, y])
 
   return (
     <canvas

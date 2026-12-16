@@ -8,7 +8,7 @@ import type { GameActivity } from './types'
 
 const preferenceKey = 'santas-25-days:share-activity'
 
-export function useLiveStats(snapshot: GameActivity, save: GameSave, worldEpoch: number) {
+export function useLiveStats(snapshot: GameActivity, save: GameSave, worldEpoch: number, practice = false) {
   const latest = useRef(snapshot)
   latest.current = snapshot
   const reporter = useRef<ActivityReporter | null>(null)
@@ -18,7 +18,7 @@ export function useLiveStats(snapshot: GameActivity, save: GameSave, worldEpoch:
   })
 
   useEffect(() => {
-    if (!api || !sharing) return
+    if (!api || !sharing || practice) return
     const activity = new ActivityReporter(api, () => ({
       ...latest.current,
       device: deviceCategory(window.innerWidth, navigator.maxTouchPoints > 0),
@@ -47,7 +47,7 @@ export function useLiveStats(snapshot: GameActivity, save: GameSave, worldEpoch:
       window.removeEventListener('pagehide', disconnect)
       disconnect()
     }
-  }, [sharing])
+  }, [sharing, practice])
 
   useEffect(() => {
     const before = previous.current

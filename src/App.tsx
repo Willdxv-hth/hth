@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { objective, tutorial } from './state/guide'
+import { generation, resetKey, resetGameplay, needsTutorial, finishTutorial } from './state/saveManager'
 import { Badge, Icon, type IconName } from './art'
 import { AccessibilityPanel } from './AccessibilityPanel'
 import { AdventCalendar } from './AdventCalendar'
@@ -27,7 +29,7 @@ const menuTabs: { id: Panel; label: string; icon: IconName }[] = [
 const panelNames: Record<Panel, string> = {
   calendar: 'Advent Calendar', workshop: 'Upgrade Workshop', network: 'Global Delivery Network',
   mission: 'Mission', journal: 'Collection Book', pause: 'Adventure Paused', settings: 'Accessibility',
-  help: 'How to Play', demo: 'Hackathon Demo', finale: 'Christmas Dispatch', report: 'Christmas Delivered!', reset: 'Start a New Adventure?',
+  help: 'How to Play', demo: 'Hackathon Demo', finale: 'Christmas Dispatch', report: 'Christmas Delivered!', reset: 'Reset Game?',
 }
 
 function initialSession() {
@@ -46,10 +48,52 @@ function initialSession() {
 }
 
 export function App() {
+  const [session, setSession] = useState(() => ({ practice: needsTutorial(), epoch: generation(), warning: '' }))
+  const resume = useRef<GameSave | null>(null)
+  useEffect(() => {
+    const sync = () => {
+      if (session.epoch !== generation()) {
+        resume.current = null
+        setSession({ practice: true, epoch: generation(), warning: '' })
+      }
+    }
+    const changed = (event: StorageEvent) => { if (event.key === resetKey) sync() }
+    window.addEventListener('storage', changed)
+    window.addEventListener('pageshow', sync)
+    return () => {
+      window.removeEventListener('storage', changed)
+      window.removeEventListener('pageshow', sync)
+    }
+  }, [session.epoch])
+
+  return <Adventure key={String(session.epoch) + session.practice} {...session} resume={resume.current}
+    replay={save => {
+      resume.current = save
+      setSession({ ...session, practice: true })
+    }}
+    finish={complete => {
+      const ok = finishTutorial(session.epoch, complete)
+      setSession({ ...session, practice: false, warning: ok ? '' : 'Could not save tutorial progress.' })
+    }}
+    reset={() => {
+      if (!resetGameplay()) return false
+      resume.current = null
+      setSession({ practice: true, epoch: generation(), warning: '' })
+      return true
+    }}/>
+}
+
+function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: {
+  practice: boolean; epoch: string | null; warning: string; resume: GameSave | null
+  replay: (save: GameSave) => void; finish: (complete: boolean) => void; reset: () => boolean
+}) {
+  const [lesson, setLesson] = useState({ moved: false, greeted: false })
+  const [resetFailed, setResetFailed] = useState(false)
   const { t, format, locale, language, regionText, entityText, noticeText } = useI18n()
   const frame = useRef<HTMLDivElement>(null)
   const display = useFullscreen(frame)
-  const [initial] = useState(initialSession)
+  const [initial] = useState(() => practice ? { save: newSave('demo'), note: '' }
+    : resume ? { save: resume, note: '' } : initialSession())
   const [save, setSave] = useState(initial.save)
   const [settings, setSettings] = useState(loadSettings)
   const [panel, setPanel] = useState<Panel | null>(null)
@@ -58,7 +102,7 @@ export function App() {
   const [nearby, setNearby] = useState<Entity | null>(null)
   const [direction, setDirection] = useState<Direction | null>(null)
   const [interactToken, setInteractToken] = useState(0)
-  const [banner, setBanner] = useState(initial.note)
+  const [banner, setBanner] = useState(warning || initial.note)
   const [calendarClock, setCalendarClock] = useState(() => new Date())
   const [worldEpoch, setWorldEpoch] = useState(0)
   const [seenReport, setSeenReport] = useState(initial.save.finale.complete)
@@ -76,7 +120,12 @@ export function App() {
     day: save.day, mode: save.mode, delivered: save.delivered, rate: save.rate,
     completed_regions: global.completed, hubs: global.hubCount, language,
     activity: menu ? 'menu' : paused || panel !== null || entity !== null ? 'paused' : 'playing',
-  }, save, worldEpoch)
+  }, save, worldEpoch, practice)
+  const goal = practice ? tutorial(save, lesson) : objective(save, item => entityText(item).name, calendarClock)
+  const target = goal.target
+  const dx = target ? target.x - save.position.x : 0
+  const dy = target ? target.y - save.position.y : 0
+  const bearing = [dx && (dx < 0 ? '←' : '→') + Math.abs(dx), dy && (dy < 0 ? '↑' : '↓') + Math.abs(dy)].filter(Boolean).join(' ')
   const titleRegion = regions[0]
   const cue = useGameAudio(settings.music, settings.sfx, menu ? 0 : region.note, panel === 'pause')
 
@@ -106,7 +155,8 @@ export function App() {
   }, [dispatch, paused, timeLocked])
 
   useEffect(() => {
-    const persist = () => storeSave(latest.current)
+    if (practice) return
+    const persist = () => { if (generation() === epoch) storeSave(latest.current) }
     const timer = window.setInterval(persist, 6000)
     const onHidden = () => { if (document.hidden) persist() }
     document.addEventListener('visibilitychange', onHidden)
@@ -116,10 +166,10 @@ export function App() {
       document.removeEventListener('visibilitychange', onHidden)
       window.removeEventListener('pagehide', persist)
     }
-  }, [])
+  }, [practice, epoch])
 
   useEffect(() => {
-      if (!storeSave(latest.current)) setBanner('Browser storage is unavailable. Export your save from Settings.')
+      if (!practice && generation() === epoch && !storeSave(latest.current)) setBanner('Browser storage is unavailable. Export your save from Settings.')
   }, [save.mode, save.day, save.candy, save.delivered, save.upgrades, save.finale.complete, save.simulatedDay])
 
   useEffect(() => {
@@ -138,13 +188,18 @@ export function App() {
     return () => window.removeEventListener('keydown', escape)
   }, [entity, panel, menu, display.fullscreen])
 
-  const onMove = useCallback((x: number, y: number) => dispatch({ type:'move', x, y }), [dispatch])
+  const onMove = useCallback((x: number, y: number) => {
+    dispatch({ type:'move', x, y })
+    if (practice) setLesson(prev => prev.moved ? prev : { ...prev, moved: true })
+  }, [dispatch, practice])
   const interact = useCallback((target: Entity) => {
+    if (practice && (target.id !== goal.target?.id || !lesson.moved || save.pending)) return
+    if (practice && target.kind === 'mentor') setLesson(prev => ({ ...prev, greeted: true }))
     if (target.kind === 'delivery') dispatch({ type:'interact', id:target.id })
     setDirection(null)
     setEntity(target)
     cue('select')
-  }, [dispatch, cue])
+  }, [dispatch, cue, practice, goal.target, lesson.moved, save.pending])
 
   function play() {
     setMenu(false)
@@ -176,6 +231,7 @@ export function App() {
   }
 
   function activate(next: GameSave, note = '') {
+    if (practice || generation() !== epoch) return
     storeSave(latest.current)
     storeSave(next)
     try { localStorage.setItem('santa-active-mode', next.mode) } catch { /* The current session can still be played. */ }
@@ -248,7 +304,9 @@ export function App() {
     { icon:'bolt', label:'Delivery Rate', value:format(save.rate, 1), detail:' /s', tone:'gold' },
   ] as const
   const missionTitle = region.day === 1 ? t('The First Delivery') : regionCopy.name
-  const feedback = banner || save.notice
+  const feedback = practice ? (!target ? 'Finish orders to build automatic hubs. Upgrade in Workshop and travel via Calendar.'
+    : !lesson.moved ? 'Help Santa deliver across 25 regions. Practice won’t change your saves.'
+    : save.pending ? 'Stay here until unloading finishes.' : 'Follow the gold marker. Press E, Space or tap beside it.') : banner || save.notice
   const showingPanel = Boolean(panel || entity)
   const accessibility = display.fullscreen ? 'Exit full screen' : 'Full screen'
 
@@ -258,6 +316,10 @@ export function App() {
       <div className="quest-body">
         <h3>{missionTitle}</h3>
         <p>{regionCopy.objective}</p>
+        <p><b>{t('Next Objective')}</b> · {goal.text}</p>
+        {region.entities.filter(e => e.kind === 'quest' || e.kind === 'collectible').map(e =>
+          <p key={e.id}>{t(e.kind === 'quest' && region.day >= 3 && region.day < 25 ? 'Required task' : 'Optional')} · {entityText(e).name} {completedIds.includes(e.id) && '✓'}</p>)}
+        {!regional.hub && !regional.complete && <p>Hub locked · finish the regional objective.</p>}
         <div className="objective-progress"><span>{t(region.day === 25 ? 'Regional orders' : 'Presents delivered')}</span><strong>{format(regional.delivered)} / {format(regional.required)}</strong></div>
         <progress aria-label={t('Regional presents delivered')} max={Math.max(1, regional.required)} value={regional.delivered}/>
         {region.day === 25 && <button className="btn btn-primary" onClick={() => open('finale')}>{t('Christmas Dispatch')} <Icon name="star" size={16}/></button>}
@@ -284,10 +346,11 @@ export function App() {
   return <div className={`adventure ${settings.highContrast ? 'high-contrast' : ''} ${settings.reducedMotion ? 'reduced-motion' : ''}`}>
     <main ref={frame} className={`cabinet ${display.expanded ? 'cabinet-expanded' : ''}`} aria-label={t('Game display')}>
       <header className="cabinet-head" inert={showingPanel || undefined}>
-        <button type="button" className="brand" onClick={showMenu} aria-label={t('Game menu')}>
+        <button type="button" className="brand" onClick={practice ? () => open('pause') : showMenu} aria-label={t('Game menu')}>
           <Badge/><span><strong>{t('Santa’s 25 Days')}</strong><small>{t('The Great Delivery Adventure')}</small></span>
         </button>
         <div className="cabinet-tools">
+          <button className="frame-key reset-key" onClick={() => open('reset')}>{t('Reset Game')}</button>
           <button className="frame-key" aria-label={t('Accessibility')} title={t('Accessibility')} onClick={() => open('settings')}><Icon name="accessibility" size={18}/></button>
           <button type="button" className="frame-key" aria-label={t(accessibility)} title={t(accessibility)} aria-pressed={display.fullscreen} onClick={() => void display.toggle()}>
             <Icon name={display.fullscreen ? 'shrink' : 'fullscreen'} size={18}/>
@@ -318,7 +381,7 @@ export function App() {
                   <Badge/><h2>{t('Santa’s 25 Days of Christmas')}</h2>
                   <div className="title-options">
                     <button className="btn btn-primary" onClick={play}>{t('Continue Adventure')} <Icon name="arrow"/></button>
-                    <button className="btn" onClick={() => open('reset')}>{t('New Adventure')}</button>
+                    <button className="btn" onClick={() => open('reset')}>{t('Reset Game')}</button>
                     <button className="btn" onClick={() => open('calendar')}>{t('Advent Calendar')}</button>
                     <button className="btn" onClick={() => open('demo')}>{t('Hackathon Demo')}</button>
                     <button className="btn" onClick={() => open('settings')}>{t('Accessibility')}</button>
@@ -329,17 +392,17 @@ export function App() {
             </> : <>
               <World key={`${save.mode}-${save.day}-${worldEpoch}`} region={region} position={save.position}
                 onMove={onMove} onInteract={interact} onNearby={setNearby} direction={direction} interactToken={interactToken}
-                paused={paused || showingPanel || timeLocked} reducedMotion={settings.reducedMotion} gateOpen={regional.questDone} completedEntityIds={completedIds}/>
+                paused={paused || showingPanel || timeLocked} reducedMotion={settings.reducedMotion} gateOpen={regional.questDone} completedEntityIds={completedIds} target={target}/>
               {!timeLocked && <>
-                <button className="mission-ticket" onClick={() => open('mission')} aria-label={t('View mission')}>
-                  <span className="mission-head"><Icon name="star" size={15}/><span>{t('Mission')}</span><Icon name="arrow" size={13}/></span>
-                  <strong>{missionTitle}</strong>
+                <button className="mission-ticket" onClick={() => open(practice ? 'help' : 'mission')} aria-label={t(practice ? 'Tutorial help' : 'View mission')}>
+                  <span className="mission-head"><Icon name="star" size={15}/><span>{t(practice ? 'Tutorial' : 'Next Objective')}</span><Icon name="arrow" size={13}/></span>
+                  <strong>{goal.text} {bearing}</strong>
                   <span className="mission-meter"><progress aria-label={t('Regional presents delivered')} max={Math.max(1, regional.required)} value={regional.delivered}/><small>{format(regional.delivered)}/{format(regional.required)}</small></span>
                 </button>
-                <div className="mini-frame"><Minimap region={region} position={save.position}/><span>{t('Region map')}</span></div>
+                <div className="mini-frame"><Minimap target={target} region={region} position={save.position}/><span>{t('Region map')}</span></div>
               </>}
               {timeLocked && <div className="sealed-overlay"><Icon name="lock" size={30}/><h2>{t('The workshop opens on 1 December')}</h2><button className="btn btn-primary" onClick={() => open('demo')}>{t('Play the demo')}</button></div>}
-              {!timeLocked && nearby && !save.pending && <button className="map-interact" onClick={() => setInteractToken(token => token + 1)}><kbd>E</kbd> {entityText(nearby).name}</button>}
+              {!timeLocked && nearby && (!practice || target?.id === nearby.id) && !save.pending && <button className="map-interact" onClick={() => setInteractToken(token => token + 1)}><kbd>E</kbd> {entityText(nearby).name}</button>}
               {!timeLocked && save.pending && <span className="map-interact pending"><Icon name="gift" size={15}/>{t('Delivery in progress')}</span>}
               {!timeLocked && <div className="touch-controls" aria-label={t('Touch controls')}>
                 <div className="dpad">
@@ -353,7 +416,10 @@ export function App() {
           </div>
 
           {entity && <Modal compact title={entityText(entity).name} kicker={entity.kind === 'mentor' ? t('A local guide') : regionCopy.name} onClose={() => setEntity(null)}>
-            <EntityDetails entity={entity} save={save} apply={apply} close={() => setEntity(null)} open={open}/>
+            <EntityDetails entity={entity} save={save} apply={action => {
+              apply(action)
+              if (practice && action.type === 'refill') setEntity(null)
+            }} practice={practice} close={() => setEntity(null)} open={open}/>
           </Modal>}
 
           {panel && <Modal key={panel} title={t(panelNames[panel])}
@@ -369,17 +435,29 @@ export function App() {
               <Demo save={save} dispatch={apply} start={(profile?: DemoProfile) => activate(newSave('demo',profile))}/>
               <div className="panel-buttons"><button className="btn" onClick={() => switchMode('authentic')}>{t('Authentic Adventure')}</button><button className="btn" onClick={() => switchMode('demo')}>{t('Continue Demo')}</button></div>
             </>}
-            {panel === 'settings' && <AccessibilityPanel settings={settings} change={changeSettings} download={download} upload={upload}
+            {panel === 'settings' && <AccessibilityPanel settings={settings} change={changeSettings} download={practice ? undefined : download} upload={practice ? undefined : upload}
               fullscreen={display.fullscreen} toggleFullscreen={() => void display.toggle()}
               liveStats={liveStats.configured ? { sharing: liveStats.sharing, change: liveStats.changeSharing } : undefined}/>}
             {panel === 'pause' && <div className="menu-options">
               <button className="btn btn-primary" onClick={play}>{t('Resume Adventure')}</button>
               <button className="btn" onClick={() => open('settings')}>{t('Accessibility')}</button>
               <button className="btn" onClick={() => open('help')}>{t('How to Play')}</button>
-              <button className="btn" onClick={showMenu}>{t('Main Menu')}</button>
+              {!practice && <button className="btn" onClick={showMenu}>{t('Main Menu')}</button>}
             </div>}
-            {panel === 'reset' && <><p className="section-copy">{t('Starting a new Authentic Adventure replaces your current Authentic save.')}</p><button className="btn btn-primary" onClick={() => activate(newSave('authentic'))}>{t('Start New Adventure')}</button></>}
-            {panel === 'help' && <Help/>}
+            {panel === 'reset' && <>
+              <p className="section-copy">{t('Permanently erase Authentic and Demo progress, backups and tutorial on this device? Settings and exported files stay. This cannot be undone.')}</p>
+              {resetFailed && <p role="alert">Storage unavailable. Could not confirm erasure. Check browser permissions.</p>}
+              <div className="panel-buttons"><button className="btn" onClick={play}>{t('Cancel')}</button>
+                <button className="btn btn-primary" onClick={() => setResetFailed(!reset())}>{t('Erase all gameplay')}</button></div>
+            </>}
+            {panel === 'help' && <>
+              {!practice && <button className="btn btn-primary" onClick={() => {
+                if (generation() !== epoch) return
+                storeSave(save)
+                replay(save)
+              }}>{t('Replay Tutorial')}</button>}
+              <Help/>
+            </>}
           </Modal>}
         </div>
 
@@ -387,23 +465,30 @@ export function App() {
           <span className="dispatch-label"><Icon name={save.disruption ? 'bolt' : 'snow'} size={15}/>{t('Dispatch')}</span>
           <p role="status">{feedback ? noticeText(feedback) : t('Explore nearby paths to find your next delivery.')}</p>
           {save.disruption && <button className="dispatch-alert" onClick={() => open('network')} aria-label={t('Open delivery network')}><Icon name="bolt" size={17}/></button>}
-          {banner && <button className="text-btn" onClick={() => setBanner('')} aria-label={t('Dismiss message')}><Icon name="x" size={15}/></button>}
+          {!practice && feedback && <button className="text-btn" onClick={() => banner ? setBanner('') : dispatch({type:'dismiss'})} aria-label={t('Dismiss message')}><Icon name="x" size={15}/></button>}
         </div>
       </div>
 
       <nav className="cabinet-nav" aria-label={t('Adventure navigation')} inert={showingPanel || undefined}>
+        {practice ? <>
+          <button onClick={() => open('help')}>{t('Controls')}</button>
+          <button className="date-badge" onClick={() => finish(!target)}>{t(target ? 'Skip Tutorial' : 'Finish Tutorial')}</button>
+        </> : <>
+        <button onClick={() => open('help')}>{t('Tutorial')}</button>
         {menuTabs.map(tab => <button key={tab.id} aria-label={t(tab.label)} aria-pressed={panel === tab.id} onClick={() => open(tab.id)}><Icon name={tab.icon}/><span>{t(tab.label)}</span></button>)}
         <button aria-label={t('Collection Book')} aria-pressed={panel === 'journal'} onClick={() => open('journal')}><Icon name="book"/><span>{t('Collection Book')}</span></button>
         <button aria-label={t('How to Play')} aria-pressed={panel === 'help'} onClick={() => open('help')}><Icon name="keys"/><span>{t('Controls')}</span></button>
         <button className="date-badge" onClick={() => open('demo')} aria-label={t('Open demonstration options')}>
           <i className="date-light"/><span>{t(save.mode === 'demo' ? 'Hackathon Demo' : 'Advent Mode')}</span>
         </button>
+        </>}
       </nav>
     </main>
   </div>
 }
 
-function EntityDetails({ entity, save, apply, close, open }: {
+function EntityDetails({ entity, save, apply, close, open, practice }: {
+  practice: boolean
   entity: Entity; save: GameSave; apply: (action: Action) => void; close: () => void; open: (panel: Panel) => void;
 }) {
   const { t, format: number, entityText } = useI18n()
@@ -421,7 +506,7 @@ function EntityDetails({ entity, save, apply, close, open }: {
   </>
   else if (entity.kind === 'workshop') actions = <div className="panel-buttons">
     <button className="btn btn-primary" disabled={save.cargo >= global.capacity || save.stock <= 0} onClick={() => apply({type:'refill'})}><Icon name="gift"/> {t('Refill sleigh')}</button>
-    <button className="btn" onClick={() => open('workshop')}>{t('Open upgrades')}</button>
+    {!practice && <button className="btn" onClick={() => open('workshop')}>{t('Open upgrades')}</button>}
   </div>
   else if (entity.kind === 'hub') actions = <div className="panel-buttons">
     {info.hub > 0 ? <>
