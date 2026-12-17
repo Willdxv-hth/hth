@@ -1,21 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { GameSave } from '../simulation/model'
 import { api } from './client'
 import { gameEvents } from './gameEvents'
 import { deviceCategory } from './presence'
 import { ActivityReporter } from './reporter'
 import type { GameActivity } from './types'
-
-const preferenceKey = 'santas-25-days:share-activity'
+import { chooseAnalytics, useConsent } from './consent'
 
 export function useLiveStats(snapshot: GameActivity, save: GameSave, worldEpoch: number, practice = false) {
   const latest = useRef(snapshot)
   latest.current = snapshot
   const reporter = useRef<ActivityReporter | null>(null)
   const previous = useRef({ save, worldEpoch })
-  const [sharing, setSharing] = useState(() => {
-    try { return localStorage.getItem(preferenceKey) !== 'false' } catch { return true }
-  })
+  const sharing = useConsent() === true
 
   useEffect(() => {
     if (!api || !sharing || practice) return
@@ -58,8 +55,7 @@ export function useLiveStats(snapshot: GameActivity, save: GameSave, worldEpoch:
 
   function changeSharing(value: boolean) {
     if (!value) reporter.current?.disconnect()
-    setSharing(value)
-    try { localStorage.setItem(preferenceKey, String(value)) } catch { /* Preference still applies in memory. */ }
+    chooseAnalytics(value)
   }
   return { configured: api !== null, sharing, changeSharing }
 }

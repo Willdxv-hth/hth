@@ -1,0 +1,73 @@
+.cookie-bar {
+  background:#101d39; color:#fff6df; border-top:2px solid #8eaed4;
+  box-shadow:0 -4px #0b1429; z-index:10;
+  padding:14px 4% calc(14px + env(safe-area-inset-bottom));
+  font:14px/1.45 Consolas,"IBM Plex Mono",monospace; text-align:left;
+}
+.cookie-inner { display:flex; gap:18px; align-items:center; max-width:1200px; margin:auto }
+.cookie-inner svg { width:48px; flex:none }
+.cookie-copy { flex:1 }
+.cookie-copy strong { color:#ffdb89; font:700 22px/1.12 "Pixelify Sans",monospace }
+.cookie-copy p { color:#edf3ff; margin:4px 0 0 }
+.cookie-actions { display:flex; gap:12px }
+.cookie-actions button {
+  flex:1; padding:10px 14px; min-height:44px; color:#ffefcd;
+  background:#203861; border:2px solid #ffd888; box-shadow:0 3px #070e21,inset 0 3px #385684;
+  font:700 17px/1.08 "Pixelify Sans",monospace; white-space:nowrap;
+}
+.cookie-actions button:hover,.cookie-actions button:focus-visible { background:#ffdc91; color:#132342; box-shadow:0 3px #070e21 }
+.cookie-actions button:active { transform:translateY(2px) }
+footer .cookie-bar { position:fixed; inset:auto 0 0; max-height:70dvh; overflow:auto }
+footer:has(.cookie-bar) { padding-bottom:145px }
+footer .bound { flex-wrap:wrap }
+body:has(footer .cookie-bar) .controls { bottom:145px }
+/* Keep the game controls reachable above the bar, including on touch screens. */
+#root:has(> .cookie-bar) { display:grid; height:100dvh; grid-template-rows:minmax(0,1fr) auto }
+#root:has(> .cookie-bar) .adventure { min-height:0; padding:6px; grid-template-rows:minmax(0,1fr) }
+#root:has(> .cookie-bar) .cabinet:not(:fullscreen):not(.cabinet-expanded) { height:100%; max-height:860px; min-height:0 }
+@media (max-width:900px) {
+  .cookie-inner { display:grid; grid-template-columns:auto 1fr; gap:9px 12px }
+  .cookie-actions { grid-column:1/-1; justify-self:center }
+  .cookie-inner svg { width:36px }
+  .cookie-copy strong { font-size:19px }
+  .cookie-bar { font-size:12px; padding:10px 12px calc(13px + env(safe-area-inset-bottom)) }
+  .cookie-actions button { font-size:16px; padding:7px }
+  footer:has(.cookie-bar) { padding-bottom:230px }
+  body:has(footer .cookie-bar) .controls { bottom:225px }
+}
+@media (max-width:420px), (max-height:540px) {
+  .cookie-inner { grid-template-columns:1fr }
+  .cookie-inner svg { display:none }
+  .cookie-actions { width:100%; gap:8px }
+  .cookie-actions button { font-size:15px; white-space:normal }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #root:has(> .cookie-bar) { grid-template:100% / minmax(0,1fr) min(32%,220px) }
+  #root > .cookie-bar { overflow:auto; align-content:center }
+  .cookie-actions { flex-direction:column }
+  footer .cookie-bar .cookie-inner { grid-template-columns:1fr 150px }
+  footer .cookie-actions { grid-column:2 }
+}
+@media (max-height:540px) and (orientation:landscape), (max-height:630px) and (max-width:600px) {
+  #root:has(> .cookie-bar) .brand span,
+  #root:has(> .cookie-bar) .hud-stat svg,
+  #root:has(> .cookie-bar) .cabinet-nav button:not(.date-badge) span,
+  #root:has(> .cookie-bar) .dispatch-label { display:none }
+  #root:has(> .cookie-bar) .screen-readout { grid-template-columns:minmax(0,1fr); min-height:0 }
+  #root:has(> .cookie-bar) .region-readout { display:flex; align-items:center; gap:8px; padding:2px 6px }
+  #root:has(> .cookie-bar) .region-readout h1 { font-size:13px; margin:0 }
+  #root:has(> .cookie-bar) .hud-stat { padding:3px }
+  #root:has(> .cookie-bar) .hud-stat .eyebrow { font-size:8px }
+  #root:has(> .cookie-bar) .hud-value small { display:inline }
+  #root:has(> .cookie-bar) .dispatch-note { font-size:10px }
+  #root:has(> .cookie-bar) .cabinet-nav button { padding:3px; min-width:30px }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  body:has(footer .cookie-bar) .title { top:17%; font-size:9vh }
+  body:has(footer .cookie-bar) .title p { margin:8px auto 12px }
+  body:has(footer .cookie-bar) .primary { font-size:18px }
+}
+@media (max-width:420px) {
+  #root > .cookie-bar { font-size:11px }
+  #root:has(> .cookie-bar) .field-hint { padding:2px 4px; margin-top:-6px }
+}

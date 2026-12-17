@@ -1,3 +1,4 @@
+import { CookieBar } from './CookieBar'
 import React from 'react'
 import { isDashboard } from './routes'
 import { createRoot } from 'react-dom/client'
@@ -28,7 +29,7 @@ function Site() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
   return <Suspense fallback={<p role="status">{dashboard ? 'Opening dashboard…' : 'Opening adventure…'}</p>}>
-    {dashboard ? <Dashboard /> : <I18nProvider><Game /></I18nProvider>}
+    {dashboard ? <Dashboard /> : <I18nProvider><Game />{import.meta.env.VITE_OFFLINE_BUILD !== 'true' && <CookieBar/>}</I18nProvider>}
   </Suspense>
 }
 

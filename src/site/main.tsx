@@ -1,3 +1,4 @@
+import { CookieBar } from '../CookieBar'
 import { createRoot } from 'react-dom/client'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Icon } from '../art'
@@ -77,7 +78,7 @@ function Website() {
       <p>Outside December, finish the tutorial and choose Play the demo to visit all 25 regions.</p>
       <a className="primary" href={play}>Play now</a>
     </dialog>
-    <footer><div className="bound"><a href={root}>Santadventure</a><a href={support}>Support</a><a href={root+'dashboard/'}>Owner dashboard</a></div></footer>
+    <footer><div className="bound"><a href={root}>Santadventure</a><CookieBar footer/><a href={support}>Support</a><a href={root+'dashboard/'}>Owner dashboard</a></div></footer>
   </>
 }
 

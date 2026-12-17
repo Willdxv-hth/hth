@@ -105,3 +105,7 @@ dialog .primary { margin:24px auto 8px }
   .title { top:26% }
   .countdown { top:calc(100% + 18px); font-size:14px }
 }
+@media (max-height:400px) and (orientation:landscape) {
+  body:has(footer .cookie-bar) .winter .title { top:14%; font-size:8vh }
+  body:has(footer .cookie-bar) .winter .countdown { top:calc(100% + 12px); padding:.4em .6em }
+}

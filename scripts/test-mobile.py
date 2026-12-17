@@ -59,6 +59,15 @@ def check(browser: Browser, base: str, standalone: bool, width: int, height: int
 
         check_width()
         expect(page.locator(".mission-ticket")).to_contain_text("Tutorial")
+        if standalone:
+            expect(page.locator(".cookie-bar")).to_have_count(0)
+        else:
+            for label in ("Essential only", "Allow analytics"):
+                expect(button(label)).to_be_in_viewport(ratio=0.95)
+            expect(page.locator(".game-world")).to_be_visible()
+            assert not rejected, "Activity reported before consent"
+            button("Allow analytics").tap()
+            expect(page.locator(".cookie-bar")).to_have_count(0)
         # Exercise the practice world before switching to the independent demo.
         page.wait_for_function("document.querySelector('.game-canvas-host canvas')?.width > 1")
         practice_up = button("Move up").bounding_box()

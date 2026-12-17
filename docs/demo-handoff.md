@@ -37,6 +37,6 @@ On a fresh checkout run `npm ci`. Start `npm run dev` and visit the address prin
 
 ## Release and rollback
 
-Before rollout the owner should confirm the exact HTTPS API and browser origins, default-on reporting consent, retention, backups and SMTP. Follow [the operator guide](live-dashboard.md) for authorized cutover, real ticket delivery, recovery checks and the legacy rollback window. Avoid mixing builds in open tabs.
+Before rollout the owner should confirm the exact HTTPS API and browser origins, opt-in activity reporting, retention, backups and SMTP. Follow [the operator guide](live-dashboard.md) for authorized cutover, real ticket delivery, recovery checks and the legacy rollback window. Avoid mixing builds in open tabs.
 
 For this frontend change, keep main at 3dee3d2 or revert the feature merge and rebuild the previous artifact. No schema or save format migration is needed. A reset is irreversible without previously exported saves. For the separate infrastructure rollback, retain v1.0.0 and the original service and configuration. No production change was made here.
