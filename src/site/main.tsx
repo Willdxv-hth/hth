@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Icon } from '../art'
 
 import '@fontsource/pixelify-sans/latin-700.css'
-import { FinishSky, useFinish } from './FinishSky'
+import './finish.css'
 import { hackathon, ends } from './event'
 import { village } from './village'
 import './site.css'
@@ -32,21 +32,46 @@ function Home() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [still, setStill] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [now, setNow] = useState(Date.now)
-  const finish = useFinish()
+  const cinema = useRef<HTMLDialogElement>(null)
+  const film = useRef<HTMLVideoElement>(null)
+  const [watching, setWatching] = useState(false)
+  function showFilm(automatic = false) {
+    const video = film.current!
+    cinema.current!.showModal()
+    setWatching(true)
+    video.muted = automatic
+    video.currentTime = 0
+    // If autoplay is restricted, the native Play control remains available.
+    void video.play().catch(() => {})
+  }
+  const atFinish = now >= ends && now < ends + 28000
+  useEffect(() => {
+    if (atFinish && !still) showFilm(true)
+  }, [atFinish, still])
   const { live, label, time } = hackathon(now)
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
   }, [])
-  useEffect(() => village(canvas.current!, still, live), [still,live])
-  return <main className={'winter'+(still?' paused':'')+(finish.active?' finishing':'')}>
+  useEffect(() => village(canvas.current!, still || watching, live), [still,watching,live])
+  return <main className={'winter'+(still?' paused':'')}>
     <canvas aria-hidden="true" ref={canvas}/>
-    {finish.active && <FinishSky start={finish.start} still={still}/>}
+    <dialog ref={cinema} className="cinema" aria-label="The Last Present" onClose={() => {
+      film.current?.pause()
+      setWatching(false)
+    }}>
+      <video ref={film} src={root + 'last-present.mp4'} preload="none" playsInline controls
+        aria-label="The Last Present, a 28-second film" aria-describedby="story"
+        onEnded={() => cinema.current?.close()}/>
+      <p hidden id="story">Santa slips on the ice, gets back up and delivers the last gift.
+        A child waves as the lights come on across the village. Thank you for playing Santadventure.</p>
+      <button onClick={() => cinema.current?.close()} aria-label="Close film">Close ✕</button>
+    </dialog>
     <div className="title">
-      <h1 aria-live="polite">{finish.active ? 'Thank you!' : 'Santadventure'}</h1>
-      <p>{finish.active ? 'Hack the Halls 2026' : <>Santa’s <b>25</b> Days of Christmas</>}</p>
+      <h1 aria-live="polite">Santadventure</h1>
+      <p>Santa’s <b>25</b> Days of Christmas</p>
       <a href={play} className="primary"><span aria-hidden="true">▶</span> Play now</a>
-      {now >= ends ? <button className="countdown" onClick={finish.replay}>★ Replay the finale</button>
+      {now >= ends ? <button className="countdown" onClick={() => showFilm()}>★ Replay the finale</button>
         : <div className="countdown" title="17 December 2026 · 10:30 am to 2:30 pm UK time">
         <span>{label}</span>{time && <time role="timer">{time}</time>}
       </div>}

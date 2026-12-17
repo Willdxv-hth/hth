@@ -2,17 +2,14 @@
 .finish-sky canvas { width:100%; height:100%; image-rendering:pixelated; position:absolute; inset:0; z-index:auto }
 .finish-compact { opacity:.8; z-index:1 }
 .finish-note { position:absolute; bottom:4%; width:max-content; max-width:95%; left:50%; transform:translateX(-50%); padding:6px 10px; text-align:center; font:bold 15px/1.1 "Pixelify Sans",monospace; color:#ffe49b; background:#142749; border:2px solid #ffe49b; pointer-events:none; z-index:2 }
-.winter.finishing .title { top:38% }
-.winter.finishing h1 { font-size:.72em }
-.winter.finishing .title p { margin:.65em auto }
-.winter.finishing .countdown { display:none }
 .winter button.countdown { color:#ffda85 }
 .winter button.countdown:hover { background:#3d2c4f; border-color:#ffda85 }
-@keyframes festive-arrival {
-  0% { opacity:0; transform:translateY(-20px) scale(.68) }
-  65% { opacity:1; transform:translateY(4px) scale(1.06) }
-  100% { transform:translateY(0) scale(1) }
+dialog.cinema {
+  width:100vw; height:100dvh; max-width:none; max-height:none;
+  padding:0; border:0; background:#030611; box-shadow:none;
 }
-@media (prefers-reduced-motion:no-preference) {
-  .finishing:not(.paused) h1 { animation:festive-arrival .8s ease-out both }
+.cinema video { display:block; width:100%; height:100%; object-fit:contain }
+.cinema button {
+  position:absolute; top:max(8px,env(safe-area-inset-top)); right:12px;
+  background:#030611bb; color:#fff3d9; font:15px monospace; padding:10px;
 }
