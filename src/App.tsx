@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { FinishSky, useFinish } from './site/FinishSky'
 import { Bernard } from './Bernard'
 import { CottageRoute, CrookedTree } from './FirstRoute'
 import { dayBenefit } from './state/dayGuide'
@@ -18,7 +19,7 @@ import {
   Collection, Demo, Finale, Modal, Network, Report, Workshop,
 } from './Panels'
 import {
-  calendarDay, finaleStatus, gameReducer, getProgress, newSave, regionStats, stats,
+  calendarDay, finaleStatus, gameReducer, getProgress, newSave, regionStats, stats, upgradeOptions,
   type Action, type DemoProfile, type GameSave, type Mode,
 } from './state/gameState'
 import { exportSave, importSave, loadSave, loadSettings, storeSave, storeSettings, type Settings } from './state/saveManager'
@@ -26,13 +27,13 @@ import { exportSave, importSave, loadSave, loadSettings, storeSave, storeSetting
 type Panel = 'calendar' | 'workshop' | 'network' | 'mission' | 'journal' | 'pause' | 'settings' | 'help' | 'demo' | 'finale' | 'report' | 'reset'
 const menuTabs: { id: Panel; label: string; icon: IconName }[] = [
   { id:'calendar', label:'Advent calendar', icon:'calendar' },
-  { id:'workshop', label:'Workshop', icon:'hammer' },
+  { id:'workshop', label:'Upgrades', icon:'hammer' },
   { id:'network', label:'Delivery network', icon:'route' },
 ]
 
 const panelNames: Record<Panel, string> = {
   calendar: 'Advent Calendar', workshop: 'Upgrade Workshop', network: 'Global Delivery Network',
-  mission: 'Mission', journal: 'Collection Book', pause: 'Adventure Paused', settings: 'Accessibility',
+  mission: 'Mission', journal: 'Collection Book', pause: 'Adventure Paused', settings: 'Settings',
   help: 'How to Play', demo: 'Hackathon Demo', finale: 'Christmas Dispatch', report: 'Christmas Delivered!', reset: 'Reset Game?',
 }
 
@@ -125,6 +126,9 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
   const paused = menu || panel === 'pause' || panel === 'settings' || panel === 'reset'
   const progress = getProgress(save, save.day)
   const global = stats(save)
+  const finishShow = useFinish()
+  const ready = practice ? 0 : upgradeOptions(save).filter(option =>
+    !option.locked && option.cost > 0 && option.cost <= save.candy).length
   const regional = regionStats(save, save.day)
   const liveStats = useLiveStats({
     day: save.day, mode: save.mode, delivered: save.delivered, rate: save.rate,
@@ -446,7 +450,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
         </a>
         <div className="cabinet-tools">
           <button className="frame-key reset-key" onClick={() => open('reset')}>{t('Reset Game')}</button>
-          <button className="frame-key" aria-label={t('Accessibility')} title={t('Accessibility')} onClick={() => open('settings')}><Icon name="accessibility" size={18}/></button>
+          <button className="frame-key settings-key" aria-label={t('Settings')} title={t('Settings')} onClick={() => open('settings')}><Icon name="settings" size={18}/><span>{t('Settings')}</span></button>
           <button type="button" className="frame-key" aria-label={t(accessibility)} title={t(accessibility)} aria-pressed={display.fullscreen} onClick={() => void display.toggle()}>
             <Icon name={display.fullscreen ? 'shrink' : 'fullscreen'} size={18}/>
           </button>
@@ -479,7 +483,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
                     {!import.meta.env.VITE_OFFLINE_BUILD && <a className="btn" href="../">{t('Exit to website')}</a>}
                     <button className="btn" onClick={() => open('calendar')}>{t('Advent Calendar')}</button>
                     <button className="btn" onClick={() => open('demo')}>{t('Hackathon Demo')}</button>
-                    <button className="btn" onClick={() => open('settings')}>{t('Accessibility')}</button>
+                    <button className="btn" onClick={() => open('settings')}>{t('Settings')}</button>
                     <button className="btn" onClick={() => open('help')}>{t('How to Play')}</button>
                   </div>
                 </section>
@@ -512,6 +516,10 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
             </>}
           </div>
 
+          {finishShow.active && !showingPanel && !menu && !timeLocked && <>
+            <FinishSky start={finishShow.start} still={settings.reducedMotion} compact/>
+            <div role="status" className="finish-note">{t('Thank you!')} · Hack the Halls 2026</div>
+          </>}
           {entity && <Modal compact title={entityText(entity).name} kicker={entity.kind === 'quest' && !practice ? t(requiredTask ? 'Required task' : 'Optional') : entity.kind === 'mentor' ? t('A local guide') : regionCopy.name} onClose={() => setEntity(null)}>
             {entity.kind === 'mentor' && save.day === 1
               ? <Bernard reduced={settings.reducedMotion} close={() => setEntity(null)}/>
@@ -542,7 +550,7 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
               liveStats={liveStats.configured ? { sharing: liveStats.sharing, change: liveStats.changeSharing } : undefined}/>}
             {panel === 'pause' && <div className="menu-options">
               <button className="btn btn-primary" onClick={play}>{t('Resume Adventure')}</button>
-              <button className="btn" onClick={() => open('settings')}>{t('Accessibility')}</button>
+              <button className="btn" onClick={() => open('settings')}>{t('Settings')}</button>
               <button className="btn" onClick={() => open('help')}>{t('How to Play')}</button>
               {!import.meta.env.VITE_OFFLINE_BUILD && <a className="btn" href="../">{t('Exit to website')}</a>}
               {!import.meta.env.VITE_OFFLINE_BUILD && <a className="btn" href="../support/">{t('Support')}</a>}
@@ -580,7 +588,11 @@ function Adventure({ practice, epoch, warning, resume, replay, finish, reset }: 
           <button className="date-badge" onClick={() => finish(!target)}>{t(target ? 'Skip Tutorial' : 'Finish Tutorial')}</button>
         </> : <>
         <button onClick={() => open('help')} title={t('How to Play')}><Icon name="keys"/>{t('Tutorial')}</button>
-        {menuTabs.map(tab => <button key={tab.id} aria-label={t(tab.label)} aria-pressed={panel === tab.id} onClick={() => open(tab.id)}><Icon name={tab.icon}/><span>{t(tab.label)}</span></button>)}
+        {menuTabs.map(tab => <button key={tab.id} className={tab.id === 'workshop' ? 'upgrade-tab' : undefined}
+          aria-label={t(tab.label)} aria-pressed={panel === tab.id} onClick={() => open(tab.id)}>
+          <Icon name={tab.icon}/><span>{t(tab.label)}</span>
+          {tab.id === 'workshop' && ready > 0 && <b title={t('Available')}>{ready}</b>}
+        </button>)}
         <button aria-label={t('Collection Book')} aria-pressed={panel === 'journal'} onClick={() => open('journal')}><Icon name="book"/><span>{t('Collection Book')}</span></button>
         <button className="date-badge" onClick={() => open('demo')} aria-label={t('Open demonstration options')}>
           <i className="date-light"/><span>{t(save.mode === 'demo' ? 'Hackathon Demo' : 'Advent Mode')}</span>

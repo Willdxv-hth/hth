@@ -46,7 +46,7 @@ with sync_playwright() as pw:
         game.keyboard.press('ArrowRight')
     game.wait_for_timeout(400)
     assert '/v1/sessions' in requests
-    game.get_by_role('button', name='Accessibility', exact=True).click()
+    game.get_by_role('button', name='Settings', exact=True).click()
     switch = game.get_by_role('switch', name='Share anonymous live activity')
     expect(switch).to_be_checked()
     switch.uncheck()

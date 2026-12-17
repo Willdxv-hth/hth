@@ -2,6 +2,12 @@ export type TranslationRow = readonly [uk: string, hi: string, ru: string, fr: s
 
 // English source messages are keys. Rows stay in Ukrainian, Hindi, Russian, French order.
 export const translations: Record<string, TranslationRow> = {
+  'Upgrades': ['Поліпшення', 'सुधार', 'Улучшения', 'Améliorations'],
+  'All upgrades': ['Усі поліпшення', 'सभी सुधार', 'Все улучшения', 'Toutes les améliorations'],
+  'Ready now': ['Доступно зараз', 'अभी उपलब्ध', 'Доступно сейчас', 'Disponibles'],
+  'Equip': ['Спорядити', 'इस्तेमाल करें', 'Оснастить', 'Équiper'],
+  'Thank you!': ['Дякуємо!', 'धन्यवाद!', 'Спасибо!', 'Merci !'],
+  'No upgrades available yet. Earn candy canes by delivering presents.': ['Поки немає поліпшень. Доставляй подарунки та заробляй льодяники.', 'अभी कोई सुधार उपलब्ध नहीं है। उपहार देकर कैंडी केन कमाएँ।', 'Пока нет улучшений. Доставляй подарки и зарабатывай леденцы.', 'Aucune amélioration disponible. Livre des cadeaux pour gagner des sucres d’orge.'],
   '25 presents, three houses. Let’s start with just one. Follow the gold marker to Snowdrop Cottage.': [
     '25 подарунків, три будинки. Почнімо з одного. Іди за золотою позначкою до котеджу.',
     '25 उपहार, तीन घर। पहले एक घर चलते हैं। सुनहरे निशान के पीछे कॉटेज तक जाएँ।',

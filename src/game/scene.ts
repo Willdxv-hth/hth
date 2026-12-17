@@ -289,7 +289,7 @@ export class DeliveryScene extends Phaser.Scene {
     if (this.step) {
       this.step.elapsed += delta
       const diagonal = this.step.to.x !== this.location.x && this.step.to.y !== this.location.y
-      const amount = Math.min(1, this.step.elapsed / (diagonal ? 125 * Math.SQRT2 : 125))
+      const amount = Math.min(1, this.step.elapsed / (diagonal ? 160 * Math.SQRT2 : 160))
       this.santa.setPosition(
         Math.round(Phaser.Math.Linear(toPixel(this.location.x), toPixel(this.step.to.x), amount)),
         Math.round(Phaser.Math.Linear(toPixel(this.location.y), toPixel(this.step.to.y), amount)) + 5,

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Region } from './data/regions'
 
-export type IconName = 'tree' | 'map' | 'calendar' | 'hammer' | 'route' | 'pause' | 'gift' | 'cane' | 'sleigh' | 'bolt' | 'pin' | 'star' | 'compass' | 'arrow' | 'keys' | 'x' | 'check' | 'lock' | 'book' | 'volume' | 'snow' | 'home' | 'accessibility' | 'fullscreen' | 'shrink'
+export type IconName = 'tree' | 'map' | 'calendar' | 'hammer' | 'route' | 'pause' | 'gift' | 'cane' | 'sleigh' | 'bolt' | 'pin' | 'star' | 'compass' | 'arrow' | 'keys' | 'x' | 'check' | 'lock' | 'book' | 'volume' | 'snow' | 'home' | 'settings' | 'fullscreen' | 'shrink'
 
 const designs: Record<IconName, ReactNode> = {
   tree: <><path d="M12 2 7 8h2l-5 6h3l-4 5h18l-4-5h3l-5-6h2L12 2Z"/><path d="M12 19v3M9 13h.01m5 3h.01m-2-8h.01"/></>,
@@ -26,7 +26,7 @@ const designs: Record<IconName, ReactNode> = {
   volume: <><path d="M3 9v6h4l5 4V5L7 9H3Zm13-1c2 2 2 6 0 8m3-11c4 4 4 10 0 14"/></>,
   snow: <path d="M12 2v20M3 7l18 10m0-10L3 17m4-14 5 4 5-4m-10 18 5-4 5 4M3 11l5-1-1-5m14 8-5 1 1 5M3 13l5 1-1 5m14-8-5-1 1-5"/>,
   home: <><path d="m2 11 10-8 10 8M5 10v11h14V10m-9 11v-7h4v7"/></>,
-  accessibility: <><circle cx="12" cy="5" r="2"/><path d="m4 9 8 2 8-2m-8 2v4m0 0-4 6m4-6 4 6"/></>,
+  settings: <><path d="M10 2h4l.6 3 2 .9 2.6-1.5 2 3.4-2.3 2v4.4l2.3 2-2 3.4-2.6-1.5-2 .9-.6 3h-4l-.6-3-2-.9-2.6 1.5-2-3.4 2.3-2V9.8l-2.3-2 2-3.4 2.6 1.5 2-.9Z"/><circle cx="12" cy="12" r="3.3"/></>,
   fullscreen: <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>,
   shrink: <path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/>,
 }

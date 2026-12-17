@@ -109,7 +109,7 @@ def check(browser: Browser, base: str, standalone: bool, width: int, height: int
         button("Advent calendar").tap()
         expect(page.get_by_role("dialog").locator(".advent-door")).to_have_count(25)
         button("Close").tap()
-        button("Accessibility").tap()
+        button("Settings").tap()
         contrast = page.get_by_role("switch", name="High contrast", exact=True)
         contrast.tap()
         expect(contrast).to_be_checked()

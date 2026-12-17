@@ -20,7 +20,7 @@ For a shorter demonstration, pick **Elf takeover**. At Snowdrop Cottage, build t
 
 ## Owner dashboard and support
 
-Players can use the full game without an account or backend. On a site configured with `VITE_API_BASE_URL`, the private dashboard shows live sessions, estimated playtime, delivery and map events, service status and support tickets. Activity reporting stays off until the player chooses **Allow analytics**. Choose **Essential only** to keep playing without reporting. Change the choice under **Cookie settings** in the site footer or **Accessibility → Live activity** in the game. This preference and game saves use browser local storage. Support requests work independently. The downloadable game runs offline and never sends telemetry.
+Players can use the full game without an account or backend. On a site configured with `VITE_API_BASE_URL`, the private dashboard shows live sessions, estimated playtime, delivery and map events, service status and support tickets. Activity reporting stays off until the player chooses **Allow analytics**. Choose **Essential only** to keep playing without reporting. Change the choice under **Cookie settings** in the site footer or **Settings → Live activity** in the game. This preference and game saves use browser local storage. Support requests work independently. The downloadable game runs offline and never sends telemetry.
 
 The optional service runs on Python 3.12, FastAPI and SQLite. The operator guide includes Windows startup, administrator creation, SMTP, backups, Cloudflare Tunnel, custom domains and a staged migration from the deployed Supabase version. Release v1.0.0 preserves the legacy SQL and rollback checks. [Setup and cutover guide](docs/live-dashboard.md)
 
@@ -33,9 +33,9 @@ npm ci
 npm run build:standalone
 ```
 
-Open the generated `play.html` in a current desktop or mobile browser. It also works on a static web host. Progress belongs to the browser and the address used to open the game. Use **Accessibility → Export save** to move it.
+Open the generated `play.html` in a current desktop or mobile browser. It also works on a static web host. Progress belongs to the browser and the address used to open the game. Use **Settings → Export save** to move it.
 
-Use the corner controls to enter full screen or open **Accessibility**. Language, reduced motion, high contrast and audio settings apply immediately. In the Advent Calendar, opening an available door reveals its region before you travel.
+Use the corner controls to enter full screen or open **Settings**. Language, reduced motion, high contrast and audio settings apply immediately. In the Advent Calendar, opening an available door reveals its region before you travel.
 
 ## Controls
 

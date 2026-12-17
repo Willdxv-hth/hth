@@ -57,7 +57,9 @@ export function Modal({ title, kicker, children, onClose, wide, compact }: {
 }
 
 export function Workshop({ save, dispatch }: PanelProps) {
-  const { t, format: number } = useI18n()
+  const { t, format: number, noticeText } = useI18n()
+  const [filter, setFilter] = useState<'all' | 'ready' | 'vehicles'>('all')
+  const [purchased, setPurchased] = useState(false)
   const current = transport(save)
   const global = stats(save)
   const route = regionStats(save, save.day)
@@ -67,23 +69,36 @@ export function Workshop({ save, dispatch }: PanelProps) {
   const remaining = route.required - route.delivered
   // Put the two manual upgrades next to the trip and unloading comparisons.
   const choices = global.hubCount ? upgrades : [capacity, crew, ...upgrades.filter(o => o !== capacity && o !== crew)]
+  const available = choices.filter(item => !item.locked && item.cost > 0 && item.cost <= save.candy)
+  const visible = filter === 'ready' ? available : filter === 'vehicles'
+    ? choices.filter(item => item.equipped !== undefined) : choices
   return <>
     <div className="panel-intro"><p><strong>{t(current.name)}</strong> <span className="text-dim">/</span> {t('{count} presents per load', {count:stats(save).capacity})}</p><span className="currency"><Icon name="cane"/>{number(save.candy)} {t('Candy Canes')}</span></div>
-    <div className="route-advice">
+    <div className="upgrade-filters">
+      <button className="btn" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{t('All upgrades')}</button>
+      <button className="btn" aria-pressed={filter === 'ready'} onClick={() => setFilter('ready')}>{t('Ready now')} · {available.length}</button>
+      <button className="btn" aria-pressed={filter === 'vehicles'} onClick={() => setFilter('vehicles')}>{t('Transport')}</button>
+    </div>
+    {purchased && <p className="upgrade-receipt" role="status">{noticeText(save.notice)}</p>}
+    {filter === 'all' && <div className="route-advice">
       {global.hubCount > 0 ? <b>{t('Bottleneck')} · {t(global.bottleneck)}</b> : <>
         {remaining > 0 && !capacity.locked && <p>{t('Sleigh compartments')} · {t('Loads for {count} presents', {count:remaining})} · {Math.ceil(remaining / capacity.current)} → {Math.ceil(remaining / capacity.next)}</p>}
         {!crew.locked && <p>{t('Elf delivery crew')} · {t('Time for 10 presents')} · {Math.ceil(10 / crew.current)}s → {Math.ceil(10 / crew.next)}s</p>}
         <p>{t('Build delivery hub')} · {route.hubCost} {t('Candy Canes')} · {t('Elves run this route while you travel.')}</p>
       </>}
-    </div>
+    </div>}
+    {!visible.length && <p>{t('No upgrades available yet. Earn candy canes by delivering presents.')}</p>}
     <div className="upgrade-grid">
-      {choices.map(option => <article key={option.key} className="upgrade-card">
-        <header><Icon name={option.key.includes('transport') ? 'sleigh' : 'hammer'}/><span className="eyebrow">{option.equipped ? t('Equipped') : t('Level {level}', {level:option.level})}</span></header>
+      {visible.map(option => <article key={option.key} className="upgrade-card" data-ready={available.includes(option)}>
+        <header><Icon name={option.equipped !== undefined ? 'sleigh' : option.key === 'capacity' ? 'gift' : option.key === 'handling' ? 'bolt' : option.key === 'fleet' ? 'route' : 'hammer'}/><span className="eyebrow">{option.equipped ? t('Equipped') : option.equipped !== undefined ? t('Transport') : t('Level {level}', {level:option.level})}</span></header>
         <h3>{t(option.title)}</h3><p>{t(option.description)}</p>
         <p className="upgrade-benefit">{number(option.current, 2)} <Icon name="arrow" size={14}/> {number(option.next, 2)} {t(option.unit)}</p>
-        <button className="btn" disabled={Boolean(option.locked || option.equipped) || save.candy < option.cost} onClick={() => dispatch({ type: 'buy', key: option.key })}>
+        <button className="btn" disabled={Boolean(option.locked || option.equipped) || save.candy < option.cost} onClick={() => {
+          setPurchased(true)
+          dispatch({ type: 'buy', key: option.key })
+        }}>
           {option.equipped ? t('Equipped') : option.locked ? t(option.level >= maxLevel ? 'Max level' : 'Locked') :
-            save.candy < option.cost ? t('Need {count} more canes', {count: option.cost - save.candy}) : <><Icon name="cane" size={15}/>{number(option.cost)} · {t('Upgrade')}</>}
+            option.cost === 0 ? t('Equip') : save.candy < option.cost ? t('Need {count} more canes', {count: option.cost - save.candy}) : <><Icon name="cane" size={15}/>{number(option.cost)} · {t('Upgrade')}</>}
         </button>
       </article>)}
     </div>
