@@ -1,6 +1,6 @@
 // London is on GMT on 17 December 2026. Use absolute times for visitors abroad.
 export const starts = Date.parse('2026-12-17T10:30:00Z')
-export const ends = Date.parse('2026-12-17T14:00:00Z')
+export const ends = Date.parse('2026-12-17T14:30:00Z')
 
 export function hackathon(now:number) {
   const live = now >= starts && now < ends

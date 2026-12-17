@@ -5,7 +5,8 @@ import { starts, ends, hackathon } from '../site/event'
 
 it('switches at the two UK event boundaries and never repeats', () => {
   expect(hackathon(starts-1)).toMatchObject({live:false,time:'00:00:01'})
-  expect(hackathon(starts)).toMatchObject({live:true,time:'03:30:00'})
+  expect(hackathon(starts)).toMatchObject({live:true,time:'04:00:00'})
+  expect(hackathon(Date.parse('2026-12-17T14:00:00Z'))).toMatchObject({live:true,time:'00:30:00'})
   expect(hackathon(ends-1)).toMatchObject({live:true,time:'00:00:01'})
   expect(hackathon(ends)).toMatchObject({live:false,time:''})
   expect(hackathon(ends+86400000).live).toBe(false)

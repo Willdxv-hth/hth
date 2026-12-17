@@ -4,7 +4,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Icon } from '../art'
 
 import '@fontsource/pixelify-sans/latin-700.css'
-import { hackathon } from './event'
+import { FinishSky, useFinish } from './FinishSky'
+import { hackathon, ends } from './event'
 import { village } from './village'
 import './site.css'
 
@@ -31,21 +32,24 @@ function Home() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [still, setStill] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [now, setNow] = useState(Date.now)
+  const finish = useFinish()
   const { live, label, time } = hackathon(now)
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
   }, [])
   useEffect(() => village(canvas.current!, still, live), [still,live])
-  return <main className={'winter'+(still?' paused':'')}>
+  return <main className={'winter'+(still?' paused':'')+(finish.active?' finishing':'')}>
     <canvas aria-hidden="true" ref={canvas}/>
+    {finish.active && <FinishSky start={finish.start} still={still}/>}
     <div className="title">
-      <h1>Santadventure</h1>
-      <p>Santa’s <b>25</b> Days of Christmas</p>
+      <h1 aria-live="polite">{finish.active ? 'Thank you!' : 'Santadventure'}</h1>
+      <p>{finish.active ? 'Hack the Halls 2026' : <>Santa’s <b>25</b> Days of Christmas</>}</p>
       <a href={play} className="primary"><span aria-hidden="true">▶</span> Play now</a>
-      <div className="countdown" title="17 December 2026 · 10:30 am to 2 pm UK time">
+      {now >= ends ? <button className="countdown" onClick={finish.replay}>★ Replay the finale</button>
+        : <div className="countdown" title="17 December 2026 · 10:30 am to 2:30 pm UK time">
         <span>{label}</span>{time && <time role="timer">{time}</time>}
-      </div>
+      </div>}
     </div>
     <div className="controls">
       <button onClick={()=>setStill(!still)} aria-label={still?'Resume animation':'Pause animation'} title={still?'Resume animation':'Pause animation'}>
